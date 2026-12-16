@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JUST - Faculty of Nursing | Computerized Exam System</title>
+<style>
+  :root {
+    --just-navy: #0c2340;
+    --just-blue: #1a4b84;
+    --just-gold: #c59b27;
+    --bg-gray: #eef2f6;
+    --border-color: #cbd5e1;
+    --answered-bg: #16a34a;
+    --unanswered-bg: #ffffff;
+    --flag-color: #ea580c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body {
+    background-color: #1e293b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  /* 16:9 Container */
+  #app-frame {
+    width: 100vw;
+    max-width: 177.78vh;
+    height: 56.25vw;
+    max-height: 100vh;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border: 2px solid var(--just-navy);
+    overflow: hidden;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(90deg, var(--just-navy) 0%, var(--just-blue) 100%);
+    color: #fff;
+    padding: 10px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 4px solid var(--just-gold);
+    flex-shrink: 0;
+  }
+  .uni-brand { display: flex; align-items: center; gap: 14px; }
+  .uni-logo {
+    width: 48px; height: 48px; background: #fff; color: var(--just-navy);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 16px; border: 2px solid var(--just-gold);
+  }
+  .uni-titles h1 { font-size: 17px; letter-spacing: 0.4px; }
+  .uni-titles p { font-size: 13px; color: #e2e8f0; }
+
+  .exam-meta { display: flex; align-items: center; gap: 20px; }
+  .student-badge { text-align: right; font-size: 13px; line-height: 1.4; }
+  .timer-box {
+    background: #0f172a; border: 2px solid var(--just-gold);
+    padding: 6px 16px; border-radius: 6px; text-align: center;
+  }
+  .timer-box span { display: block; font-size: 11px; color: #cbd5e1; text-transform: uppercase; }
+  .timer-box strong { font-size: 20px; color: #facc15; font-variant-numeric: tabular-nums; }
+
+  /* Login Page (Strictly Name & University ID only) */
+  #login-screen {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: var(--bg-gray);
+  }
+  .login-card {
+    background: #fff;
+    width: 440px;
+    padding: 36px;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    border-top: 6px solid var(--just-navy);
+  }
+  .login-card h2 {
+    color: var(--just-navy);
+    margin-bottom: 24px;
+    text-align: center;
+    font-size: 22px;
+  }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-weight: 600; color: #334155; margin-bottom: 6px; font-size: 15px; }
+  .form-group input {
+    width: 100%; padding: 12px 14px; border: 1.5px solid var(--border-color);
+    border-radius: 6px; font-size: 16px; outline: none;
+  }
+  .form-group input:focus { border-color: var(--just-blue); }
+  .error-msg { color: #dc2626; font-size: 14px; margin-bottom: 12px; display: none; text-align: center; font-weight: 600; }
+  .btn-primary {
+    width: 100%; padding: 13px; background: var(--just-navy); color: #fff;
+    border: none; border-radius: 6px; font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .btn-primary:hover { background: var(--just-blue); }
+
+  /* Exam Screen */
+  #exam-screen {
+    flex: 1;
+    display: none;
+    overflow: hidden;
+  }
+  .exam-body {
+    display: flex;
+    width: 100%;
+    height: 100%;
+  }
+  /* Main Question Area */
+  .question-pane {
+    flex: 1;
+    padding: 24px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow-y: auto;
+    background: #fff;
+  }
+  .q-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--bg-gray);
+    margin-bottom: 18px;
+  }
+  .q-number-tag {
+    background: var(--just-navy); color: #fff; padding: 6px 14px;
+    border-radius: 5px; font-weight: 700; font-size: 15px;
+  }
+  .btn-flag {
+    background: #fff; border: 1.5px solid var(--flag-color); color: var(--flag-color);
+    padding: 6px 14px; border-radius: 5px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; font-size: 14px;
+  }
+  .btn-flag.flagged { background: var(--flag-color); color: #fff; }
+
+  /* Font size 16px for questions and answers */
+  .question-text {
+    font-size: 16px;
+    line-height: 1.65;
+    color: #0f172a;
+    font-weight: 600;
+    margin-bottom: 22px;
+  }
+  .options-list { display: flex; flex-direction: column; gap: 12px; }
+  .option-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 16px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #1e293b;
+  }
+  .option-item:hover { background: #f8fafc; border-color: var(--just-blue); }
+  .option-item.selected { background: #eff6ff; border-color: var(--just-blue); font-weight: 600; }
+  .option-item input[type="radio"] { margin-top: 4px; transform: scale(1.2); accent-color: var(--just-navy); }
+
+  .q-footer-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 2px solid var(--bg-gray);
+    margin-top: 20px;
+  }
+  .nav-btn {
+    padding: 10px 22px; border-radius: 6px; border: 1.5px solid var(--just-navy);
+    background: #fff; color: var(--just-navy); font-weight: 700; font-size: 15px; cursor: pointer;
+  }
+  .nav-btn:hover:not(:disabled) { background: var(--just-navy); color: #fff; }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-submit {
+    padding: 10px 26px; border-radius: 6px; border: none;
+    background: #b91c1c; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
+  }
+  .btn-submit:hover { background: #991b1b; }
+
+  /* Right Sidebar: Question Navigator */
+  .sidebar-nav {
+    width: 290px;
+    background: var(--bg-gray);
+    border-left: 2px solid var(--border-color);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .sidebar-title { font-size: 15px; font-weight: 700; color: var(--just-navy); margin-bottom: 12px; text-align: center; }
+  .q-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 7px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .q-tile {
+    height: 36px;
+    border: 1.5px solid #94a3b8;
+    background: var(--unanswered-bg);
+    border-radius: 5px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1e293b;
+  }
+  .q-tile.answered { background: var(--answered-bg); color: #fff; border-color: #15803d; }
+  .q-tile.current { outline: 3px solid var(--just-navy); outline-offset: 1px; }
+  .q-tile.flagged::after {
+    content: "⚑";
+    position: absolute;
+    top: -4px;
+    right: 1px;
+    font-size: 12px;
+    color: var(--flag-color);
+    background: #fff;
+    border-radius: 50%;
+    line-height: 1;
+    padding: 1px;
+  }
+  .legend {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+    font-size: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    color: #334155;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 3px; border: 1px solid #94a3b8; }
+
+  /* Results Screen */
+  #result-screen {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg-gray);
+  }
+  .result-header-bar {
+    background: #fff;
+    padding: 16px 28px;
+    border-bottom: 2px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .score-pill {
+    background: var(--just-navy);
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    border: 2px solid var(--just-gold);
+  }
+  .result-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .res-card {
+    background: #fff;
+    padding: 16px 20px;
+    border-radius: 8px;
+    border-left: 6px solid #16a34a;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    font-size: 15px;
+  }
+  .res-card.wrong { border-left-color: #dc2626; }
+  .res-q { font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+  .res-ans { margin-bottom: 4px; }
+  .feedback-box {
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    color: #7f1d1d;
+  }
+  .btn-translate {
+    margin-top: 8px;
+    padding: 4px 12px;
+    background: var(--just-blue);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .ar-text {
+    direction: rtl;
+    text-align: right;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #fca5a5;
+    font-family: Tahoma, Arial, sans-serif;
+    color: #1e293b;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="app-frame">
+  <header>
+    <div class="uni-brand">
+      <div class="uni-logo">JUST</div>
+      <div class="uni-titles">
+        <h1>Jordan University of Science and Technology</h1>
+        <p>Faculty of Nursing — Adult Health Nursing (NUR 221)</p>
+      </div>
+    </div>
+    <div class="exam-meta" id="header-exam-info" style="display:none;">
+      <div class="student-badge">
+        <div id="disp-name"></div>
+        <div id="disp-id"></div>
+      </div>
+      <div class="timer-box">
+        <span>Time Remaining</span>
+        <strong id="timer-display">45:00</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- Home / Login Screen -->
+  <div id="login-screen">
+    <div class="login-card">
+      <h2>Student Exam Login</h2>
+      <div class="form-group">
+        <label for="student-name">Student Full Name</label>
+        <input type="text" id="student-name" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="student-id">University ID Number</label>
+        <input type="text" id="student-id" autocomplete="off">
+      </div>
+      <div class="error-msg" id="login-error">Please enter both your Full Name and University ID.</div>
+      <button class="btn-primary" onclick="startExam()">Start Exam</button>
+    </div>
+  </div>
+
+  <!-- Main Exam Screen -->
+  <div id="exam-screen">
+    <div class="exam-body">
+      <div class="question-pane">
+        <div>
+          <div class="q-top-bar">
+            <span class="q-number-tag" id="q-indicator">Question 1 of 36</span>
+            <button class="btn-flag" id="flag-btn" onclick="toggleFlag()">⚑ Flag Question</button>
+          </div>
+          <div class="question-text" id="q-text"></div>
+          <div class="options-list" id="options-container"></div>
+        </div>
+        <div class="q-footer-nav">
+          <div>
+            <button class="nav-btn" id="prev-btn" onclick="navigate(-1)">Previous</button>
+            <button class="nav-btn" id="next-btn" onclick="navigate(1)">Next</button>
+          </div>
+          <button class="btn-submit" onclick="confirmSubmit()">Submit Exam</button>
+        </div>
+      </div>
+
+      <!-- Right-side Question List -->
+      <aside class="sidebar-nav">
+        <div>
+          <div class="sidebar-title">Question Navigator</div>
+          <div class="q-grid" id="q-grid"></div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot" style="background:#16a34a;"></span> Answered</div>
+          <div class="legend-item"><span class="dot" style="background:#fff;"></span> Unanswered</div>
+          <div class="legend-item"><span style="color:#ea580c;font-weight:bold;">⚑</span> Flagged</div>
+          <div class="legend-item"><span class="dot" style="outline:2px solid #0c2340;"></span> Current</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Results Screen -->
+  <div id="result-screen">
+    <div class="result-header-bar">
+      <div>
+        <h2 style="color:var(--just-navy);font-size:20px;">Examination Result Summary</h2>
+        <p id="res-student-meta" style="color:#475569;font-size:14px;margin-top:4px;"></p>
+      </div>
+      <div class="score-pill" id="final-score-box">Final Score: 0.00 / 25</div>
+    </div>
+    <div class="result-list" id="results-container"></div>
+  </div>
+</div>
+
+<script>
+// COMPLETE 180-QUESTION BANK (6 Files x 30 Questions: 9 Easy, 12 Medium, 9 Hard per file)
+const questionBank = [
+  // ================= FILE 1: ARTERIAL DISORDERS (1–30) =================
+  {
+    id: 1, file: 1, level: "easy",
+    q: "A nursing student differentiates arterial wall pathologies during a vascular lecture. Which pathological process specifically involves the accumulation of lipids, calcium, and fibrous tissue on the intimal arterial layer?",
+    options: ["Atherosclerosis", "Arteriosclerosis", "Phlebothrombosis", "Venous insufficiency"],
+    ans: 0,
+    fbEn: "Atherosclerosis affects the intima of large and medium-sized arteries through lipid, calcium, and fibrous tissue accumulation (atheroma).",
+    fbAr: "تصلب الشرايين العصيدي (Atherosclerosis) يصيب الطبقة الداخلية (Intima) للشرايين الكبيرة والمتوسطة نتيجة تراكم الدهون والكالسيوم والأنسجة الليفية."
+  },
+  {
+    id: 2, file: 1, level: "easy",
+    q: "During a cardiovascular assessment, a patient asks about the earliest atherosclerotic lesion that develops in arteries starting from childhood and adolescence. How is a fatty streak accurately described in vascular pathophysiology?",
+    options: ["Yellow, smooth, slightly protruding, and asymptomatic", "Calcified, ulcerated, and causing acute thrombosis", "White-yellow, progressive, and clinically irreversible", "Ruptured plaque triggering immediate ST-elevation infarction"],
+    ans: 0,
+    fbEn: "Fatty streaks are yellow, smooth, protrude slightly into the lumen, occur at all ages, and typically cause no clinical symptoms.",
+    fbAr: "الخطوط الدهنية (Fatty streaks) تكون صفراء وملساء وتبرز قليلاً في تجويف الشريان وتوجد في جميع الأعمار دون أن تسبب أعراضاً سريرية."
+  },
+  {
+    id: 3, file: 1, level: "easy",
+    q: "A nurse reviews modifiable and nonmodifiable risk factors for peripheral arterial disease (PAD) with a newly diagnosed patient. According to established PAD risk guidelines, which risk factor increases the likelihood of lower-extremity amputation eightfold in these patients?",
+    options: ["Diabetes mellitus", "Increasing chronological age", "Familial genetic predisposition", "Sedentary office occupation"],
+    ans: 0,
+    fbEn: "According to Chart 27-3, diabetes increases peripheral arterial disease risk 2 to 4 times and increases amputation risk 8 times.",
+    fbAr: "يزيد مرض السكري من خطر الإصابة بأمراض الشرايين المحيطية بمقدار 2 إلى 4 أضعاف، ويرفع خطر البتر بمقدار 8 أضعاف."
+  },
+  {
+    id: 4, file: 1, level: "easy",
+    q: "A patient with peripheral arterial occlusive disease asks what hallmark symptom indicates reduced blood flow during walking. Which clinical manifestation represents the classic hallmark of peripheral arterial insufficiency?",
+    options: ["Intermittent claudication", "Dependent ankle pitting edema", "Superficial venous engorgement", "Brownish medial malleolus staining"],
+    ans: 0,
+    fbEn: "Intermittent claudication—aching or cramping reproduced by consistent activity and relieved by rest—is the hallmark symptom of PAD.",
+    fbAr: "العرج المتقطع (Intermittent claudication) هو العرض المميز لقصور الشرايين المحيطية، ويحدث مع الجهد ويزول بالراحة."
+  },
+  {
+    id: 5, file: 1, level: "easy",
+    q: "While performing a lower-extremity vascular examination, a nurse prepares to palpate the artery located along the top (dorsum) of the foot, lateral to the extensor tendon of the great toe. Which peripheral pulse is being assessed?",
+    options: ["Dorsalis pedis artery", "Posterior tibial artery", "Popliteal fossa artery", "Common femoral artery"],
+    ans: 0,
+    fbEn: "The dorsalis pedis pulse is palpated along the top (dorsum) of the foot lateral to the extensor tendon of the great toe.",
+    fbAr: "يتم جس نبض الشريان الظهري للقدم (Dorsalis pedis) على السطح العلوي (ظهر) القدم."
+  },
+  {
+    id: 6, file: 1, level: "easy",
+    q: "A nurse calculates a patient's ankle-brachial index (ABI) to screen for peripheral arterial disease. According to standard ABI interpretation criteria, which value confirms normal lower-extremity arterial blood flow?",
+    options: ["1.00 to 1.40", "0.91 to 0.99", "0.50 to 0.90", "Less than 0.40"],
+    ans: 0,
+    fbEn: "Per Chart 27-2, a normal Ankle-Brachial Index (ABI) ranges between 1.00 and 1.40.",
+    fbAr: "وفقاً لجدول تفسير مؤشر الكاحل والعضد (ABI)، تتراوح القيمة الطبيعية بين 1.00 و 1.40."
+  },
+  {
+    id: 7, file: 1, level: "easy",
+    q: "A nurse is teaching a patient with peripheral arterial insufficiency how to position their legs to relieve ischemic rest pain at night. Which extremity position promotes arterial blood flow?",
+    options: ["Below the level of the heart", "Elevated above heart level on pillows", "Crossed at the knees while sitting", "Maintained flat in horizontal alignment"],
+    ans: 0,
+    fbEn: "Keeping the extremity below heart level (dependent position) uses gravity to enhance arterial perfusion and relieve ischemic pain.",
+    fbAr: "إبقاء الطرف أسفل مستوى القلب (الوضعية المتدلية) يساعد الجاذبية على زيادة التروية الشريانية وتخفيف الألم الإقفاري."
+  },
+  {
+    id: 8, file: 1, level: "easy",
+    q: "A patient is prescribed high-intensity statin therapy as first-line secondary prevention for peripheral arterial disease. By what minimum percentage does atorvastatin 40–80 mg aim to lower LDL-C?",
+    options: ["At least 50%", "At least 15%", "At least 25%", "At least 35%"],
+    ans: 0,
+    fbEn: "High-intensity statins (e.g., atorvastatin 40–80 mg) are first-line therapy for PAD to lower LDL-C by at least 50%.",
+    fbAr: "تُستخدم الستاتينات عالية الكثافة (مثل أتورفاستاتين 40-80 ملغ) كخط علاج أول لخفض الكوليسترول الضار LDL-C بنسبة 50% على الأقل."
+  },
+  {
+    id: 9, file: 1, level: "easy",
+    q: "An emergency nurse assesses a patient with sudden arterial embolism using the six Ps framework. Which clinical finding represents the most advanced stage of acute limb ischemia?",
+    options: ["Paralysis", "Pallor", "Paresthesia", "Poikilothermia"],
+    ans: 0,
+    fbEn: "Among the 6 Ps (pain, pallor, pulselessness, paresthesia, poikilothermia, paralysis), paralysis indicates the most advanced neuromuscular ischemia.",
+    fbAr: "من بين العلامات الست (6 Ps) للانسداد الشرياني الحاد، يُعد الشلل (Paralysis) المرحلة الأكثر تقدماً وخطورة."
+  },
+  {
+    id: 10, file: 1, level: "medium",
+    q: "When comparing the progression of coronary artery plaques, what pathophysiological event differentiates unstable angina and acute myocardial infarction from chronic stable angina inside the arterial lumen?",
+    options: ["Plaque disruption with platelet aggregation and thrombus formation", "Smooth muscle thickening without intimal lipid deposition", "Intact fibrous cap causing fixed luminal narrowing only", "Collateral vessel dilation compensating for chronic stenosis"],
+    ans: 0,
+    fbEn: "The diagram illustrates that unstable plaque disruption triggers platelet aggregation and thrombus formation, leading to acute coronary syndromes.",
+    fbAr: "يوضح الرسم التخطيطي أن تمزق اللويحة غير المستقرة يؤدي إلى تجمع الصفائح الدموية وتكوّن الخثرة، مما يسبب المتلازمة التاجية الحادة."
+  },
+  {
+    id: 11, file: 1, level: "medium",
+    q: "A patient reports reproducible cramping pain in the right hip and buttock after walking two blocks, which subsides within five minutes of resting. Where is the arterial obstruction most likely located?",
+    options: ["Aortoiliac arterial segment", "Distal posterior tibial artery", "Superficial popliteal bifurcation", "Dorsalis pedis arterial arch"],
+    ans: 0,
+    fbEn: "Ischemic claudication pain occurs distal to the lesion; hip or buttock pain indicates aortoiliac obstruction, whereas calf pain indicates femoral/popliteal disease.",
+    fbAr: "يحدث ألم العرج المتقطع أسفل موقع الانسداد؛ فالألم في الورك أو الأرداف يدل على انسداد في الشريان الأورطي الحرقفي (Aortoiliac)."
+  },
+  {
+    id: 12, file: 1, level: "medium",
+    q: "During physical assessment of a patient with suspected peripheral arterial disease, the nurse elevates the legs and then lowers them. Which sequence of skin color changes confirms severe arterial insufficiency?",
+    options: ["Pallor on elevation followed by dependent rubor within two minutes", "Cyanosis on elevation followed by immediate blanching when lowered", "Erythema on elevation followed by brownish hemosiderin staining", "Mottled hyperemia on elevation followed by cold pallor when lowered"],
+    ans: 0,
+    fbEn: "Feet become cool and pale when elevated due to gravity-impeded arterial flow, then develop dependent rubor (reddish-blue) within 20 seconds to 2 minutes of dependency.",
+    fbAr: "تصبح القدمان شاحبتين وباردتين عند رفعهما، ثم يظهر احمرار مائل للزرقة (Dependent rubor) خلال 20 ثانية إلى دقيقتين عند إنزالهما."
+  },
+  {
+    id: 13, file: 1, level: "medium",
+    q: "A nurse prepares a patient for lower extremity angiography using iodinated contrast dye. Which post-procedure nursing intervention is essential to detect contrast-induced acute kidney injury?",
+    options: ["Hydrate the patient and monitor urine output at least 0.5 mL/kg/h", "Restrict oral fluids for 48 hours and monitor serum potassium", "Administer loop diuretics immediately and check daily weights", "Keep the patient NPO for 24 hours and assess bowel sounds"],
+    ans: 0,
+    fbEn: "For contrast studies, nurses must hydrate the patient and ensure urine output is ≥ 0.5 mL/kg/h, monitoring for contrast-induced AKI over 48–96 hours.",
+    fbAr: "في فحوصات الصبغة الشريانية، يجب ترطيب المريض ومراقبة كمية البول بحيث لا تقل عن 0.5 مل/كغ/ساعة للكشف المبكر عن إصابة الكلى الحادة."
+  },
+  {
+    id: 14, file: 1, level: "medium",
+    q: "A nurse measures the ankle-brachial index on a patient with severe hypertension. The right ankle systolic pressure is 80 mmHg, left ankle is 120 mmHg, right brachial is 160 mmHg, and left brachial is 150 mmHg. What is the right ABI?",
+    options: ["0.50", "0.53", "0.75", "1.33"],
+    ans: 0,
+    fbEn: "ABI = highest ankle systolic pressure ÷ higher of the two brachial systolic pressures. Thus, 80 ÷ 160 = 0.50.",
+    fbAr: "يُحسب مؤشر ABI بقسمة ضغط الكاحل الانقباضي على الضغط العضدي الأعلى (80 ÷ 160 = 0.50)."
+  },
+  {
+    id: 15, file: 1, level: "medium",
+    q: "When performing an accurate Doppler ankle-brachial index (ABI) measurement on a patient with regular rhythm, what cuff inflation ceiling above the last audible signal and cuff deflation rate should the nurse apply to avoid measurement errors?",
+    options: ["Inflate 20–30 mmHg above last signal and deflate at 2–4 mmHg/s", "Inflate 50 mmHg above brachial pressure and deflate at 10 mmHg/s", "Inflate 10 mmHg above systolic pressure and deflate at 6 mmHg/s", "Inflate to 200 mmHg standard and deflate at 5 mmHg/s"],
+    ans: 0,
+    fbEn: "Chart 27-1 specifies inflating 20–30 mmHg above the last arterial signal and deflating at 2–4 mmHg/s (≤ 2 mmHg/s if dysrhythmias are present).",
+    fbAr: "لقياس ABI بدقة، يُنفخ الكف بمقدار 20-30 ملم زئبق فوق آخر نبضة مسموعة ويُفرغ بمعدل 2-4 ملم زئبق في الثانية."
+  },
+  {
+    id: 16, file: 1, level: "medium",
+    q: "A patient with intermittent claudication and comorbid chronic heart failure asks about starting cilostazol to improve walking distance. How should the nurse respond based on current pharmacology guidelines?",
+    options: ["Cilostazol is contraindicated because the patient has heart failure", "Cilostazol should be combined with pentoxifylline for optimal relief", "Cilostazol is safe and reduces mortality in systolic heart failure", "Cilostazol requires weekly INR monitoring to prevent bleeding"],
+    ans: 0,
+    fbEn: "Cilostazol (a phosphodiesterase III inhibitor) improves walking distance in claudication, but it is strictly contraindicated in patients with heart failure.",
+    fbAr: "يُمنع إعطاء دواء سيلوستازول (Cilostazol) لمرضى فشل القلب رغم فعاليته في تحسين مسافة المشي لدى مرضى العرج المتقطع."
+  },
+  {
+    id: 17, file: 1, level: "medium",
+    q: "A patient undergoes percutaneous transluminal angioplasty with placement of a drug-eluting stent in the superficial femoral artery. What minimum duration of antiplatelet therapy must the nurse emphasize during discharge teaching?",
+    options: ["At least 6 months", "Exactly 14 days", "No more than 1 month", "Only during hospitalization"],
+    ans: 0,
+    fbEn: "Following drug-eluting stent or balloon placement to reduce restenosis, the patient must adhere to antiplatelet therapy for at least 6 months.",
+    fbAr: "بعد تركيب الدعامات الدوائية الشريانية لتقليل عودة التضيق، يجب على المريض الالتزام بالعلاج المضاد للصفائح الدموية لمدة 6 أشهر على الأقل."
+  },
+  {
+    id: 18, file: 1, level: "medium",
+    q: "A vascular surgeon plans a surgical bypass graft for a patient with severe infrainguinal peripheral arterial occlusive disease involving the tibial artery. Which graft material is required for tibial or pedal bypasses?",
+    options: ["Autologous vein graft", "Synthetic Dacron graft", "Expanded PTFE tube graft", "Bovine carotid heterograft"],
+    ans: 0,
+    fbEn: "While Dacron or PTFE may be used for larger proximal vessels, tibial and pedal bypasses require an autologous vein graft (in situ or reversed).",
+    fbAr: "تتطلب عمليات المجازة الشريانية في الشرايين الظنبوبية والقدمية (Tibial/pedal) استخدام وريد ذاتي من المريض نفسه (Autologous vein)."
+  },
+  {
+    id: 19, file: 1, level: "medium",
+    q: "A patient with peripheral arterial disease complains of cold feet and asks about using a heating pad at home. What safe thermal instruction should the nurse provide?",
+    options: ["Place a heating pad on the abdomen to induce reflex vasodilation", "Apply an electric heating pad directly to the calves for 30 minutes", "Soak the feet in hot water above 45°C before bedtime", "Use ice packs intermittently to reduce metabolic oxygen demand"],
+    ans: 0,
+    fbEn: "Direct heat on ischemic extremities increases metabolic demand beyond supply and risks burns; applying a heating pad to the abdomen causes safe reflex vasodilation.",
+    fbAr: "يُمنع وضع كمادات ساخنة مباشرة على الأطراف الإقفارية، ولكن وضع كمادة دافئة على البطن يسبب توسعاً وعائياً انعكاسياً آمناً في الأطراف."
+  },
+  {
+    id: 20, file: 1, level: "medium",
+    q: "An older adult with chronic atrial fibrillation suddenly develops severe right leg pain, pallor, and absent pedal pulses. Within what critical time window must arterial flow be restored to prevent irreversible necrosis?",
+    options: ["4 to 6 hours", "12 to 18 hours", "24 to 36 hours", "48 to 72 hours"],
+    ans: 0,
+    fbEn: "Acute arterial embolism is time-critical, with only a 4- to 6-hour window to restore blood flow before irreversible tissue death occurs.",
+    fbAr: "الانسداد الشرياني الحاد حالة طارئة حرجة تتطلب استعادة تدفق الدم خلال نافذة زمنية تتراوح بين 4 إلى 6 ساعات قبل موت الأنسجة الدائم."
+  },
+  {
+    id: 21, file: 1, level: "medium",
+    q: "During a balloon catheter arterial embolectomy procedure to remove an acute thrombus or embolus from a peripheral artery, how does the surgeon extract the obstructing clot?",
+    options: ["Insert catheter past the clot, inflate balloon with saline, and withdraw", "Dissolve the clot using high-frequency ultrasound waves without incision", "Crush the embolus against the intima using a nitinol stent", "Excise the entire arterial segment and insert a synthetic patch"],
+    ans: 0,
+    fbEn: "An embolectomy catheter is inserted via the groin past the thrombus, the balloon is inflated with sterile saline, and the clot is extracted as the catheter is withdrawn.",
+    fbAr: "تُدخل قسطرة استئصال الصمة عبر الفخذ إلى ما بعد الخثرة، ثم يُنفخ البالون بمحلول ملحي معقم وتُسحب الخثرة للخارج مع سحب القسطرة."
+  },
+  {
+    id: 22, file: 1, level: "hard",
+    q: "A 68-year-old patient with long-standing diabetes and chronic kidney disease has an ankle-brachial index of 1.48 during routine screening. How should the nurse interpret this finding and what is the next diagnostic step?",
+    options: ["Incompressible calcified arteries; obtain a toe-brachial index", "Normal arterial perfusion; reassure the patient and repeat in 5 years", "Severe critical limb ischemia; prepare for immediate surgical bypass", "Venous signal artifact; deflate the cuff rapidly at 10 mmHg/s"],
+    ans: 0,
+    fbEn: "An ABI > 1.40 indicates abnormal, incompressible (calcified) arteries common in diabetes and CKD; a toe-brachial index (TBI) must be obtained for accurate assessment.",
+    fbAr: "مؤشر ABI الأكبر من 1.40 يدل على تصلب وتكلس الشرايين وعدم قابليتها للانضغاط (شائع في السكري والفشل الكلوي)، لذا يجب قياس مؤشر إصبع القدم-العضد (TBI)."
+  },
+  {
+    id: 23, file: 1, level: "hard",
+    q: "A patient with symptomatic peripheral arterial disease and a non-healing ischemic ulcer on the right great toe asks to join a supervised exercise therapy program. What is the priority nursing action?",
+    options: ["Consult the provider first because exercise worsens ulcers and gangrene", "Enroll the patient immediately to walk until severe pain develops", "Instruct the patient to perform arm ergometry while elevating the foot", "Apply a warm moist compress to the ulcer prior to treadmill walking"],
+    ans: 0,
+    fbEn: "While SET is first-line for uncomplicated claudication, the provider must be consulted first because exercise worsens active ulcers, cellulitis, gangrene, or acute thrombosis.",
+    fbAr: "يجب استشارة الطبيب أولاً قبل بدء برنامج التمارين المشرف عليه لأن المشي يفاقم القرح النشطة والغرغرينا والتهاب النسيج الخلوي."
+  },
+  {
+    id: 24, file: 1, level: "hard",
+    q: "A nurse cares for a patient 4 hours after a right femoral-popliteal bypass graft. Which post-operative assessment finding requires immediate notification of the vascular surgeon?",
+    options: ["Disappearance of a previously palpable dorsalis pedis pulse", "Mild localized edema in the operated lower extremity", "Ankle-brachial index reading of 0.95 measured at 8 hours", "Incisional tenderness managed effectively with prescribed analgesics"],
+    ans: 0,
+    fbEn: "Disappearance of a previously present pulse post-revascularization indicates acute graft thrombosis and requires immediate surgical notification; mild edema is expected.",
+    fbAr: "اختفاء نبض كان محسوساً سابقاً بعد جراحة المجازة الشريانية يشير إلى تخثر الطعم (Graft thrombosis) ويستدعي إبلاغ الجراح فوراً."
+  },
+  {
+    id: 25, file: 1, level: "hard",
+    q: "A nurse is managing a patient who underwent a distal pedal bypass graft 12 hours ago. Why must the nurse avoid performing routine cuff ankle-brachial index measurements on this specific patient?",
+    options: ["Cuff inflation over the ankle may compress and occlude the anastomosis", "Pedal grafts naturally produce falsely elevated ABI values above 1.50", "Doppler ultrasound signals are absent for 48 hours after pedal grafting", "Continuous cuff pressure induces severe reflex arterial vasospasm"],
+    ans: 0,
+    fbEn: "Routine q8h ABI measurements are omitted in patients with pedal bypasses because inflating the blood pressure cuff can compress and damage the distal anastomosis.",
+    fbAr: "يُتجنب قياس ABI باستخدام الكف في حالات المجازة القدمية (Pedal bypasses) لأن ضغط الكف قد يضغط على منطقة الوصلة الجراحية (Anastomosis) ويسدها."
+  },
+  {
+    id: 26, file: 1, level: "hard",
+    q: "On postoperative day 1 following acute arterial thromboembolectomy, a patient develops severe, unrelenting calf pain, tense swelling, and new-onset paresthesia despite a palpable pedal pulse. Which complication should the nurse suspect?",
+    options: ["Compartment syndrome", "Superficial thrombophlebitis", "Contrast-induced nephropathy", "Post-thrombotic venous reflux"],
+    ans: 0,
+    fbEn: "Reperfusion after acute ischemia can cause severe edema within muscle compartments, raising pressure and compressing nerves/vessels (compartment syndrome) even before pulses disappear.",
+    fbAr: "الألم الشديد والتورم المتوتر والخدر بعد إعادة التروية الشريانية تشير إلى متلازمة الحيز (Compartment syndrome) الناتجة عن ارتفاع الضغط داخل المقصورات العضلية."
+  },
+  {
+    id: 27, file: 1, level: "hard",
+    q: "A 75-kg patient is diagnosed with acute arterial embolism of the left lower extremity and ordered weight-based unfractionated heparin (80 U/kg IV bolus followed by 18 U/kg/h). What bolus and hourly infusion should the nurse administer?",
+    options: ["6,000 units IV bolus followed by 1,350 units/hour", "4,500 units IV bolus followed by 900 units/hour", "5,000 units IV bolus followed by 1,000 units/hour", "7,500 units IV bolus followed by 1,500 units/hour"],
+    ans: 0,
+    fbEn: "Bolus: 75 kg × 80 U/kg = 6,000 units. Maintenance infusion: 75 kg × 18 U/kg/h = 1,350 units/hour.",
+    fbAr: "الجرعة التحميلية: 75 كغ × 80 وحدة = 6,000 وحدة. التسريب المستمر: 75 كغ × 18 وحدة/ساعة = 1,350 وحدة/ساعة."
+  },
+  {
+    id: 28, file: 1, level: "hard",
+    q: "A patient receiving intra-arterial tissue plasminogen activator (t-PA) for acute arterial thrombosis requires strict preoperative nursing care. Which intervention is contraindicated while the patient is on thrombolytic therapy?",
+    options: ["Administering intramuscular analgesics for severe ischemic limb pain", "Keeping the affected extremity level or slightly dependent at 15 degrees", "Using a bed cradle and offloading the heel to prevent pressure trauma", "Applying manual pressure twice as long as usual after venipuncture"],
+    ans: 0,
+    fbEn: "Patients on thrombolytic therapy have a high hemorrhage risk; intramuscular injections and unnecessary punctures are strictly avoided.",
+    fbAr: "يُمنع إعطاء الحقن العضلية (IM) منعاً باتاً للمرضى الخاضعين للعلاج الحالّ للخثرات بسبب ارتفاع خطر النزيف الشديد."
+  },
+  {
+    id: 29, file: 1, level: "hard",
+    q: "Reviewing the 16th edition updates for peripheral arterial disease pharmacotherapy, which medication was removed from recommended treatment guidelines and which supplement is explicitly not recommended to reduce cardiovascular events?",
+    options: ["Pentoxifylline was removed; B-complex vitamins/folic acid are not recommended", "Cilostazol was removed; high-intensity statins are not recommended", "Clopidogrel was removed; aspirin monotherapy is not recommended", "Atorvastatin was removed; omega-3 fatty acids are not recommended"],
+    ans: 0,
+    fbEn: "In Brunner & Suddarth 16th ed., pentoxifylline (Trental) was removed, and B-complex/folic acid supplements are not recommended because lowering homocysteine does not reduce CV events.",
+    fbAr: "في الطبعة السادسة عشرة، تم حذف دواء البنتوكسيفيلين (Pentoxifylline)، ولا يُنصح بفيتامينات ب المركبة أو حمض الفوليك لأنها لا تقلل الحوادث القلبية الوعائية."
+  },
+  {
+    id: 30, file: 1, level: "hard",
+    q: "A nurse reviews the surgical operative report of a patient who just returned from a femoral-popliteal bypass surgery and notes persistent oozing at the groin incision. Which specific detail in the operative report must the nurse verify?",
+    options: ["Whether intraoperative heparin was reversed with protamine sulfate", "Whether tumescent lidocaine was infiltrated around the saphenous vein", "Whether a retrievable vena cava filter was deployed preoperatively", "Whether oral warfarin was initiated 24 hours prior to incision"],
+    ans: 0,
+    fbEn: "Postoperative bleeding or hematoma may stem from unreversed anticoagulation; the nurse must check the operative report to see if heparin was reversed with protamine sulfate.",
+    fbAr: "يجب على الممرض مراجعة تقرير العملية للتحقق مما إذا كان الهيبارين المستخدم أثناء الجراحة قد تم عكسه باستخدام كبريتات البروتامين (Protamine sulfate)."
+  },
+
+  // ================= FILE 2: LOWER RESPIRATORY TRACT DISORDERS (31–60) =================
+  {
+    id: 31, file: 2, level: "easy",
+    q: "Based on lower respiratory tract anatomy, how many secondary (lobar) bronchi branch off the right mainstem bronchus and the left mainstem bronchus respectively?",
+    options: ["Three right lobar bronchi and two left lobar bronchi", "Two right lobar bronchi and three left lobar bronchi", "Three right lobar bronchi and three left lobar bronchi", "Two right lobar bronchi and two left lobar bronchi"],
+    ans: 0,
+    fbEn: "As illustrated in the Lower Respiratory Tract diagram, the right lung has three lobar bronchi (upper, middle, lower) while the left lung has two.",
+    fbAr: "كما يوضح الرسم التشريحي، تتفرع القصبة الهوائية اليمنى إلى ثلاث شعب فصية، بينما تتفرع اليسرى إلى شعبتين فصيتين فقط."
+  },
+  {
+    id: 32, file: 2, level: "easy",
+    q: "During a respiratory assessment, a patient coughs up blood-streaked secretions from the lower respiratory tract. Which medical term should the nurse use to document this clinical manifestation?",
+    options: ["Hemoptysis", "Orthopnea", "Tachypnea", "Atelectasis"],
+    ans: 0,
+    fbEn: "Hemoptysis is defined as the expectoration of blood or blood-tinged sputum from the respiratory tract.",
+    fbAr: "نفث الدم (Hemoptysis) هو المصطلح الطبي الدال على خروج دم أو بلغم مخلوط بالدم مع السعال من الجهاز التنفسي."
+  },
+  {
+    id: 33, file: 2, level: "easy",
+    q: "A patient with acute tracheobronchitis asks why the physician refused to prescribe an antihistamine for their cough and congestion. What is the nurse's best explanation?",
+    options: ["Antihistamines cause excessive drying, making secretions harder to expectorate", "Antihistamines trigger severe bronchospasm in acute viral bronchitis", "Antihistamines suppress the central respiratory drive and cause hypoxia", "Antihistamines interact with antibiotics and cause hepatic toxicity"],
+    ans: 0,
+    fbEn: "Antihistamines are usually not given in acute tracheobronchitis because their excessive drying effect thickens secretions and makes them harder to expectorate.",
+    fbAr: "لا تُعطى مضادات الهيستامين عادة في التهاب القصبات الحاد لأنها تسبب جفافاً شديداً يزيد من لزوجة الإفرازات ويصعّب طردها."
+  },
+  {
+    id: 34, file: 2, level: "easy",
+    q: "When comparing the pathological distribution of lobar pneumonia versus bronchopneumonia, how does bronchopneumonia characteristically appear within the lung parenchyma?",
+    options: ["Patchy areas of consolidation localized within bronchi and surrounding parenchyma", "Uniform consolidation affecting the entirety of a single pulmonary lobe", "Fluid accumulation restricted exclusively to the pleural cavity space", "Interstitial fibrosis confined to the bilateral apical lung zones"],
+    ans: 0,
+    fbEn: "Bronchopneumonia (more common than lobar pneumonia) presents as patchy areas of consolidation originating in the bronchi and extending into surrounding parenchyma.",
+    fbAr: "الالتهاب الرئوي القصبي (Bronchopneumonia) يظهر كبقع متفرقة من التكثف داخل الشعب الهوائية وتمتد إلى الأنسجة الرئوية المحيطة."
+  },
+  {
+    id: 35, file: 2, level: "easy",
+    q: "Which bacterial organism is the most common cause of community-acquired pneumonia in adults younger than 60 years of age without underlying comorbidities?",
+    options: ["Streptococcus pneumoniae", "Pseudomonas aeruginosa", "Pneumocystis jirovecii", "Acinetobacter baumannii"],
+    ans: 0,
+    fbEn: "Streptococcus pneumoniae (pneumococcus) is the leading cause of CAP in individuals under 60 without comorbidities and those 60+ with comorbidities.",
+    fbAr: "تُعد المكورات الرئوية (Streptococcus pneumoniae) المسبب الأكثر شيوعاً للالتهاب الرئوي المكتسب من المجتمع."
+  },
+  {
+    id: 36, file: 2, level: "easy",
+    q: "According to clinical diagnostic criteria, how many hours after hospital admission must pneumonia symptoms appear to be classified as hospital-acquired pneumonia (HAP)?",
+    options: ["48 hours or more after admission", "Within the first 12 hours of admission", "Between 6 and 24 hours after admission", "Immediately upon emergency department arrival"],
+    ans: 0,
+    fbEn: "Hospital-acquired pneumonia (HAP) is defined as pneumonia occurring 48 hours or more after hospital admission with no evidence of infection at admission.",
+    fbAr: "يُعرّف الالتهاب الرئوي المكتسب من المستشفى (HAP) بظهور الأعراض بعد 48 ساعة أو أكثر من دخول المستشفى دون وجود عدوى عند الدخول."
+  },
+  {
+    id: 37, file: 2, level: "easy",
+    q: "A nurse caring for a mechanically ventilated patient implements the evidence-based Ventilator-Associated Pneumonia (VAP) prevention bundle to reduce aspiration risk. To what angle should the head of the bed be elevated?",
+    options: ["30 to 45 degrees", "10 to 15 degrees", "60 to 75 degrees", "0 degrees supine"],
+    ans: 0,
+    fbEn: "Chart 19-4 (VAP Bundle) specifies elevating the head of the bed 30 to 45 degrees to reduce aspiration risk.",
+    fbAr: "تنص حزمة الوقاية من الالتهاب الرئوي المرتبط بجهاز التنفس الصناعي (VAP bundle) على رفع رأس السرير بزاوية 30 إلى 45 درجة."
+  },
+  {
+    id: 38, file: 2, level: "easy",
+    q: "What concentration of chlorhexidine solution is recommended for daily oral care and toothbrushing as part of the ventilator-associated pneumonia prevention bundle?",
+    options: ["0.12%", "2.0%", "0.9%", "5.0%"],
+    ans: 0,
+    fbEn: "The VAP bundle includes daily oral care with 0.12% chlorhexidine gluconate solution along with toothbrushing.",
+    fbAr: "تتضمن حزمة الوقاية من VAP العناية اليومية بالفم باستخدام محلول الكلورهيكسيدين بتركيز 0.12% مع تفريش الأسنان."
+  },
+  {
+    id: 39, file: 2, level: "easy",
+    q: "Unless contraindicated by conditions such as heart failure, what minimum daily fluid intake should a nurse encourage to promote airway clearance in a patient with pneumonia?",
+    options: ["2 to 3 liters per day", "500 to 800 milliliters per day", "1,000 to 1,200 milliliters per day", "4 to 5 liters per day"],
+    ans: 0,
+    fbEn: "Encouraging hydration of 2–3 L/day (at least 2 L/day) helps thin tenacious tracheobronchial secretions unless contraindicated.",
+    fbAr: "يُشجع مريض الالتهاب الرئوي على شرب 2 إلى 3 لترات من السوائل يومياً لتقليل لزوجة البلغم وتسهيل طرده ما لم يكن هناك موانع."
+  },
+  {
+    id: 40, file: 2, level: "medium",
+    q: "A patient is scheduled for a diagnostic bronchoscopy to evaluate persistent hemoptysis. Which of the following represents a therapeutic rather than a diagnostic purpose of bronchoscopy?",
+    options: ["Removing retained secretions or foreign bodies from the tracheobronchial tree", "Determining the anatomical extent of a suspected bronchial tumor", "Obtaining a bronchial tissue biopsy specimen for cytological analysis", "Identifying the exact mucosal site of active pulmonary bleeding"],
+    ans: 0,
+    fbEn: "Therapeutic bronchoscopy removes foreign bodies/secretions, treats postoperative atelectasis, and destroys/excises lesions; the other options are diagnostic.",
+    fbAr: "يُستخدم تنظير القصبات العلاجي لإزالة الأجسام الغريبة والإفرازات وعلاج انخماص الرئة، بينما الخيارات الأخرى هي أغراض تشخيصية."
+  },
+  {
+    id: 41, file: 2, level: "medium",
+    q: "In the pathophysiology of bacterial pneumonia, how does neutrophil migration and inflammatory exudate accumulation inside the alveoli lead to arterial hypoxemia?",
+    options: ["Alveoli fill with fluid, creating hypoventilation and ventilation-perfusion mismatch", "Bronchial smooth muscle dilates excessively, causing alveolar hyperventilation", "Pulmonary capillaries constrict completely, preventing venous blood return", "Surfactant overproduction thickens the alveolar-capillary diffusion membrane"],
+    ans: 0,
+    fbEn: "Alveolar exudate and WBCs fill air spaces, impairing oxygen diffusion; venous blood passes through underventilated alveoli, causing V/Q mismatch and arterial hypoxemia.",
+    fbAr: "امتلاء الحويصلات الهوائية بالسوائل وخلايا الدم البيضاء يعيق انتشار الأكسجين ويسبب عدم تطابق التهوية والتروية (V/Q mismatch) ونقص أكسجة الدم."
+  },
+  {
+    id: 42, file: 2, level: "medium",
+    q: "During auscultation and percussion of a patient with right lower lobe lobar pneumonia, the nurse notes increased tactile fremitus and dullness. Why are breath sounds transmitted more loudly over consolidated lung tissue?",
+    options: ["Sound waves transmit more efficiently through dense solid tissue than air", "Pleural effusion amplifies vesicular breath sounds across the chest wall", "Bronchospasm creates turbulent high-velocity airflow in the upper trachea", "Alveolar hyperinflation pushes the lung parenchyma closer to the stethoscope"],
+    ans: 0,
+    fbEn: "In lobar consolidation, fluid-filled alveoli form solid/dense tissue, which conducts sound better than normal air-filled lung, producing bronchial breath sounds, egophony, and increased fremitus.",
+    fbAr: "تنتقل الموجات الصوتية عبر الأنسجة الرئوية المتكثفة والصلبة بشكل أسرع وأوضح مقارنة بالأنسجة الطبيعية المليئة بالهواء."
+  },
+  {
+    id: 43, file: 2, level: "medium",
+    q: "A hospitalized patient with pneumonia has a temperature of 39.6°C, yet their apical heart rate is only 74 beats per minute. This pulse-temperature deficit (relative bradycardia) suggests infection by which organism?",
+    options: ["Legionella or Mycoplasma species", "Streptococcus pneumoniae", "Staphylococcus aureus", "Klebsiella pneumoniae"],
+    ans: 0,
+    fbEn: "Relative bradycardia (a slower pulse than expected for the degree of fever) is a classic clinical clue pointing toward viral, Mycoplasma, or Legionella pneumonia.",
+    fbAr: "بطء القلب النسبي (عدم ارتفاع النبض بما يتناسب مع الحمى الشديدة) يشير إلى عدوى فيروسية أو بكتيريا الميكوبلازما أو الليجيونيلا."
+  },
+  {
+    id: 44, file: 2, level: "medium",
+    q: "A 72-year-old patient living at home presents to the emergency department with pneumonia. They received intravenous antibiotics at an outpatient infusion center 10 days ago. How is this pneumonia classified?",
+    options: ["Health care-associated pneumonia (HCAP)", "Community-acquired pneumonia (CAP)", "Ventilator-associated pneumonia (VAP)", "Hospital-acquired pneumonia (HAP)"],
+    ans: 0,
+    fbEn: "HCAP occurs in nonhospitalized patients with extensive health care contact, such as receiving IV therapy, wound care, or antibiotics within the preceding 30 days.",
+    fbAr: "يصنف الالتهاب الرئوي المرتبط بالرعاية الصحية (HCAP) للمرضى غير المنومين الذين تلقوا علاجاً وريدياً أو مضادات حيوية خلال آخر 30 يوماً."
+  },
+  {
+    id: 45, file: 2, level: "medium",
+    q: "A patient mechanically ventilated for 6 days develops a new infiltrate on chest radiography and purulent secretions. Compared to early-onset VAP (<96 hours), what pathogens are most likely responsible?",
+    options: ["Multidrug-resistant organisms (MDROs)", "Antibiotic-sensitive community streptococci", "Benign upper respiratory viral flora", "Non-pathogenic anaerobic commensals"],
+    ans: 0,
+    fbEn: "VAP developing < 96 hours after intubation is typically caused by antibiotic-sensitive bacteria, whereas late-onset VAP (> 96 hours) is more often caused by MDROs.",
+    fbAr: "الالتهاب الرئوي المرتبط بالتنفس الصناعي المتأخر (بعد أكثر من 96 ساعة) غالباً ما تسببه كائنات مقاومة للأدوية المتعددة (MDROs)."
+  },
+  {
+    id: 46, file: 2, level: "medium",
+    q: "A patient receiving chemotherapy presents with a subtle onset of progressive dyspnea, fever, and a dry, nonproductive cough. Which opportunistic organism is a primary cause of pneumonia in immunocompromised hosts?",
+    options: ["Pneumocystis jirovecii", "Haemophilus influenzae", "Mycoplasma pneumoniae", "Moraxella catarrhalis"],
+    ans: 0,
+    fbEn: "Pneumocystis jirovecii pneumonia (PCP) classically presents in immunocompromised hosts with a subtle onset of progressive dyspnea, fever, and a nonproductive cough.",
+    fbAr: "تُعد المتكيسة الرئوية الجؤجؤية (Pneumocystis jirovecii) مسبباً رئيسياً للالتهاب الرئوي لدى مرضى نقص المناعة وتتميز بضيق تنفس تدريجي وسعال جاف."
+  },
+  {
+    id: 47, file: 2, level: "medium",
+    q: "A nurse collects an expectorated sputum specimen for culture and sensitivity from a patient with suspected bacterial pneumonia. What is the correct sequence for specimen collection?",
+    options: ["Rinse mouth with water, take deep breaths, cough deeply into sterile container", "Swab the posterior pharynx, rinse with mouthwash, and spit into cup", "Collect saliva immediately after meals using a clean specimen container", "Administer an antitussive, wait 15 minutes, and suction the nasopharynx"],
+    ans: 0,
+    fbEn: "To obtain a valid sputum culture without oral flora contamination, the patient should rinse the mouth with water, take deep breaths, cough deeply, and expectorate into a sterile container.",
+    fbAr: "لجمع عينة بلغم صحيحة، يجب أن يمضمض المريض فمه بالماء، ويأخذ أنفاساً عميقة، ويسعل بعمق لإخراج البلغم في وعاء معقم."
+  },
+  {
+    id: 48, file: 2, level: "medium",
+    q: "A patient hospitalized for pneumonia has been receiving intravenous antibiotics for 48 hours. Which clinical criteria indicate the patient is stable enough to switch from intravenous to oral antibiotics?",
+    options: ["Temp ≤ 37.8°C, HR < 100, RR < 22, SBP ≥ 90, and SpO2 ≥ 90%", "Temp ≤ 38.5°C, HR < 115, RR < 28, SBP ≥ 85, and SpO2 ≥ 88%", "Complete resolution of all infiltrates on repeat chest radiograph", "Absence of cough and complete cessation of mucoid sputum production"],
+    ans: 0,
+    fbEn: "Clinical stability criteria to switch IV to PO antibiotics include T ≤ 37.8°C, HR < 100, RR < 22, SBP ≥ 90 mmHg, SpO2 ≥ 90%, baseline mental status, and normal GI function.",
+    fbAr: "تشمل معايير التحول من المضادات الوريدية إلى الفموية: حرارة ≤ 37.8، نبض < 100، تنفس < 22، ضغط انقباضي ≥ 90، وأكسجة ≥ 90%."
+  },
+  {
+    id: 49, file: 2, level: "medium",
+    q: "A patient with COVID-19 pneumonia at high risk for severe progression is prescribed nirmatrelvir/ritonavir (Paxlovid) twice daily for 5 days. What essential nursing action must be performed prior to starting therapy?",
+    options: ["Review all prescription, OTC, and herbal medications for drug interactions", "Administer a loading dose of broad-spectrum intravenous vancomycin", "Instruct the patient to discontinue all antihypertensive medications", "Obtain a baseline arterial blood gas and restrict fluid intake"],
+    ans: 0,
+    fbEn: "Ritonavir is a potent CYP3A inhibitor; nurses must review all medications (e.g., statins), OTC products, and herbal supplements for serious drug interactions before starting Paxlovid.",
+    fbAr: "يجب مراجعة جميع الأدوية والمكملات العشبية قبل بدء عقار باكسلوفيد (Paxlovid) نظراً لوجود تداخلات دوائية خطيرة مع أدوية مثل الستاتينات."
+  },
+  {
+    id: 50, file: 2, level: "medium",
+    q: "A patient is performing a directed cough technique to clear retained tracheobronchial secretions. What physiological action occurs immediately prior to explosive expiration?",
+    options: ["Glottic closure followed by contraction of expiratory muscles against closed glottis", "Rapid shallow panting followed by passive relaxation of the diaphragm", "Pursed-lip exhalation followed by forced inspiratory breath holding", "Supine positioning followed by vigorous percussion over the sternum"],
+    ans: 0,
+    fbEn: "Directed coughing involves deep inspiration, glottic closure, contraction of expiratory muscles against the closed glottis, and sudden glottic opening with explosive expiration.",
+    fbAr: "يتضمن السعال الموجّه (Directed cough) شهيقاً عميقاً، ثم إغلاق لسان المزمار وانقباض عضلات الزفير ضده، يليه فتح مفاجئ وزفير انفجاري."
+  },
+  {
+    id: 51, file: 2, level: "medium",
+    q: "During discharge teaching for an outpatient recovering from community-acquired pneumonia, what important timeline should the nurse explain regarding follow-up chest radiographs?",
+    options: ["Chest x-ray improvement lags behind clinical symptom improvement", "Chest x-ray clears completely 24 hours before fever resolves", "A normal chest x-ray is required before stopping oral antibiotics", "Chest radiographs must be repeated every 48 hours until clear"],
+    ans: 0,
+    fbEn: "Patients should be taught that radiographic resolution (chest x-ray improvement) lags behind clinical improvement by several weeks.",
+    fbAr: "يجب توعية المريض بأن تحسن صورة الأشعة السينية للصدر يتأخر زمنياً عن التحسن السريري للأعراض."
+  },
+  {
+    id: 52, file: 2, level: "hard",
+    q: "An 84-year-old resident from a long-term care facility is brought to the clinic for sudden confusion, anorexia, and urinary incontinence without fever or cough. Why must the nurse evaluate this patient for pneumonia?",
+    options: ["Older adults often lack classic symptoms and present with altered mental status", "Pneumonia in older adults exclusively affects the upper respiratory tract", "Confusion indicates bacterial meningitis secondary to viral tracheobronchitis", "Afebrile pneumonia only occurs when patients take daily antipyretics"],
+    ans: 0,
+    fbEn: "Older adults with pneumonia frequently lack classic signs (fever, cough, chest pain) and instead present atypically with confusion, lethargy, anorexia, and general deterioration.",
+    fbAr: "غالباً ما يفتقر كبار السن المصابون بالالتهاب الرئوي للأعراض التقليدية (الحمى والسعال)، ويظهر لديهم المرض على شكل ارتباك ذهني وتدهور عام."
+  },
+  {
+    id: 53, file: 2, level: "hard",
+    q: "A hospitalized patient with right-sided pneumonia develops acute delirium on day 3 of antibiotic therapy. According to the nursing care guidelines, what does delirium signify and which screening tool should be used?",
+    options: ["A poor prognostic sign; screen using the Confusion Assessment Method (CAM)", "An expected antibiotic side effect; screen using the Glasgow Coma Scale", "Normal recovery fatigue; assess using the Braden Pressure Ulcer Scale", "Mild dehydration only; evaluate using the Morse Fall Risk Scale"],
+    ans: 0,
+    fbEn: "Delirium in pneumonia is a poor prognostic sign potentially linked to hypoxemia, sepsis, or dehydration, and should be screened using the Confusion Assessment Method (CAM).",
+    fbAr: "يُعد الهذيان (Delirium) في الالتهاب الرئوي مؤشراً إنذارياً سيئاً، ويُقيّم باستخدام أداة تقييم الارتباك (CAM)."
+  },
+  {
+    id: 54, file: 2, level: "hard",
+    q: "A patient treated for hospital-acquired pneumonia continues to have a persistent fever after 5 days of appropriate culture-guided antibiotic therapy. Beyond drug resistance or pleural effusion, what serious underlying pathology must be considered?",
+    options: ["Underlying lung cancer obstructing the bronchus", "Benign viral upper respiratory coinfection", "Compensatory hyperventilation alkalosis", "Normal post-infectious metabolic thermogenesis"],
+    ans: 0,
+    fbEn: "Persistent fever that fails to resolve despite appropriate pneumonia therapy may indicate drug allergy, resistance, pleural effusion, unusual pathogens, or underlying lung cancer.",
+    fbAr: "استمرار الحمى رغم العلاج بالمضادات الحيوية المناسبة قد يشير إلى مقاومة الدواء أو انصباب جنبي أو وجود سرطان رئة كامن."
+  },
+  {
+    id: 55, file: 2, level: "hard",
+    q: "A nurse reviews the case study of a 58-year-old patient on postoperative day 2 after a gastrectomy who has SpO2 87%, temperature 39.2°C, yellow sputum, and refuses the incentive spirometer due to incisional pain. What is the priority sequence of nursing actions?",
+    options: ["Apply oxygen, administer prescribed analgesia, splint incision, and perform spirometry", "Restrict fluids to 1 L/day, place supine, and obtain a sputum culture", "Administer an antitussive to suppress coughing and encourage prolonged bed rest", "Wait 24 hours to see if fever subsides before notifying the surgical team"],
+    ans: 0,
+    fbEn: "In postoperative pneumonia/atelectasis, priority actions include administering O2 for hypoxemia (SpO2 87%), giving analgesics before breathing exercises, splinting the incision, and encouraging incentive spirometry.",
+    fbAr: "الأولوية هي إعطاء الأكسجين لنقص الأكسجة (87%)، وإعطاء مسكن الألم قبل تمارين التنفس، ودعم الجرح بوسادة أثناء استخدام مقياس التنفس."
+  },
+  {
+    id: 56, file: 2, level: "hard",
+    q: "A patient with aspiration pneumonia following a stroke develops severe hypoxemia. What pathophysiological mechanism explains why gastric acid aspiration rapidly triggers alveolar collapse?",
+    options: ["Chemical injury triggers intense inflammation and inactivates pulmonary surfactant", "Gastric contents cause immediate systemic vasodilation and cardiogenic shock", "Aspirated acid stimulates excessive mucus production in the upper trachea only", "Pepsin enzymes directly dissolve the endothelial walls of pulmonary arteries"],
+    ans: 0,
+    fbEn: "Aspiration of gastric or exogenous contents into the lower airway triggers acute inflammatory changes and inactivates surfactant, leading directly to alveolar collapse.",
+    fbAr: "استنشاق محتويات المعدة إلى المجاري الهوائية السفلية يثير التهاباً حاداً ويعطّل مادة السورفاكتانت (Surfactant)، مما يؤدي إلى انخماص الحويصلات الهوائية."
+  },
+  {
+    id: 57, file: 2, level: "hard",
+    q: "A patient with hospital-acquired pneumonia caused by methicillin-resistant Staphylococcus aureus (MRSA) requires transport to the radiology department. Which infection control precautions must the nurse implement?",
+    options: ["Place in a private room with contact precautions and maintain precautions during transport", "Initiate airborne isolation with a negative-pressure room and N95 respirator", "Use standard precautions only since MRSA is not transmitted via contact", "Administer prophylactic oral vancomycin to all transport staff members"],
+    ans: 0,
+    fbEn: "Patients with MRSA pneumonia require a private room and strict contact precautions (gown, gloves, hand hygiene), which must be maintained during transport.",
+    fbAr: "يتطلب مريض الالتهاب الرئوي الناتج عن بكتيريا MRSA غرفة خاصة واحتياطات التلامس (الرداء والقفازات ونظافة اليدين) واستمرارها أثناء النقل."
+  },
+  {
+    id: 58, file: 2, level: "hard",
+    q: "A patient with severe community-acquired pneumonia is self-treating nasal congestion with an over-the-counter topical nasal decongestant spray every 2 hours. What complication should the nurse warn the patient about?",
+    options: ["Rebound nasal congestion (rhinitis medicamentosa) from excessive decongestant use", "Severe systemic bradycardia and acute bronchospasm", "Permanent destruction of olfactory nerve endings", "Rapid development of multidrug-resistant bacterial sinusitis"],
+    ans: 0,
+    fbEn: "Excessive or prolonged use of nasal decongestants leads to rebound nasal congestion, worsening airway discomfort.",
+    fbAr: "الاستخدام المفرط لمزيلات الاحتقان الأنفية يسبب احتقاناً ارتدادياً (Rebound nasal congestion) يزيد من انسداد الأنف."
+  },
+  {
+    id: 59, file: 2, level: "hard",
+    q: "A patient with left lower lobe pneumonia and thick, tenacious secretions is unable to clear sputum despite directed coughing and hydration. Which assessment finding confirms an indication for chest physiotherapy (CPT)?",
+    options: ["Sputum retention unresponsive to coughing with x-ray evidence of atelectasis", "Dry, nonproductive viral cough with clear lung auscultation bilaterally", "Mild pleuritic chest pain relieved completely by oral acetaminophen", "Normal arterial blood gases with a respiratory rate of 16 breaths/min"],
+    ans: 0,
+    fbEn: "CPT is indicated when sputum retention does not respond to coughing, accompanied by abnormal breath sounds/vital signs, x-ray findings of atelectasis/infiltrates, or worsening oxygenation.",
+    fbAr: "يُستطب العلاج الطبيعي للصدر (CPT) عند احتباس البلغم وعدم استجابته للسعال مع وجود علامات انخماص الرئة في الأشعة أو تدهور الأكسجة."
+  },
+  {
+    id: 60, file: 2, level: "hard",
+    q: "A patient with pneumonia has been started on outpatient oral antibiotics. According to nursing care standards, within what timeframe should the nurse contact the patient (or have them call) to evaluate initial treatment response?",
+    options: ["24 to 48 hours after initiating therapy", "7 to 10 days after completing all pills", "Within 2 hours of taking the first dose", "At the 1-month follow-up clinic appointment"],
+    ans: 0,
+    fbEn: "Patients typically respond to antibiotic therapy within 24–48 hours; nurses should contact outpatients (or have them call) within 24–48 hours to verify improvement.",
+    fbAr: "يستجيب المرضى عادة للمضادات الحيوية خلال 24 إلى 48 ساعة، لذا يجب التواصل مع المريض الخارجي خلال هذه الفترة لتقييم التحسن."
+  },
+
+  // ================= FILE 3: HEART FAILURE & PULMONARY EDEMA (61–90) =================
+  {
+    id: 61, file: 3, level: "easy",
+    q: "Based on left ventricular ejection fraction (LVEF) classifications used to distinguish systolic from diastolic heart failure, what LVEF value defines heart failure with reduced ejection fraction (HFrEF)?",
+    options: ["40% or less", "50% or greater", "55% to 65%", "41% to 49%"],
+    ans: 0,
+    fbEn: "According to the HFrEF vs. HFpEF comparison table, HFrEF (systolic dysfunction) is defined by an ejection fraction of ≤ 40%.",
+    fbAr: "وفقاً لجدول المقارنة، يُعرّف فشل القلب ذو الكسر القذفي المنخفض (HFrEF) بنسبة كسر قذفي تساوي أو تقل عن 40%."
+  },
+  {
+    id: 62, file: 3, level: "easy",
+    q: "A patient with heart failure reports feeling comfortable at rest, but walking up a single flight of stairs causes noticeable fatigue, palpitations, and dyspnea. Which NYHA functional class does this describe?",
+    options: ["Class II", "Class I", "Class III", "Class IV"],
+    ans: 0,
+    fbEn: "Per Table 26-2, NYHA Class II indicates slight limitation of physical activity: comfortable at rest, but ordinary activity causes fatigue, palpitation, or dyspnea.",
+    fbAr: "وفقاً لتصنيف NYHA (الدرجة الثانية Class II)، يكون المريض مرتاحاً في الراحة لكن النشاط البدني العادي يسبب التعب والخفقان وضيق التنفس."
+  },
+  {
+    id: 63, file: 3, level: "easy",
+    q: "When comparing structural cardiomyopathies, which myocardial change characterizes hypertrophic cardiomyopathy?",
+    options: ["Thickened interventricular septum and decreased ventricular chamber size", "Dilated ventricular chambers with thinned, weakened myocardial walls", "Normal ventricular wall thickness with calcified pericardial constriction", "Enlarged right atrium with tricuspid valve prolapse only"],
+    ans: 0,
+    fbEn: "Figure 25-8 illustrates hypertrophic cardiomyopathy with left ventricular hypertrophy, a markedly thickened interventricular septum, and a smaller ventricular cavity.",
+    fbAr: "يوضح الشكل (25-8) أن اعتلال عضلة القلب الضخامي يتميز بتضخم الحاجز بين البطينين وصغر حجم تجويف البطين."
+  },
+  {
+    id: 64, file: 3, level: "easy",
+    q: "During a cardiovascular physical assessment, a nurse inspects a patient's neck veins and lower extremities for signs of right-sided heart failure. Which finding is characteristic of right-sided ventricular failure?",
+    options: ["Jugular venous distention and dependent pitting edema", "Pink frothy sputum and diffuse inspiratory crackles", "Paroxysmal nocturnal dyspnea and severe orthopnea", "Pulmonary vascular congestion on chest radiograph"],
+    ans: 0,
+    fbEn: "Right-sided HF causes systemic venous congestion, manifesting as jugular venous distention (JVD), dependent edema, hepatomegaly, and ascites.",
+    fbAr: "يؤدي فشل القلب الأيمن إلى احتقان وريدي جهازي يظهر على شكل انتفاخ أوردة الرقبة (JVD) ووذمة انطباعية في الأطراف السفلية."
+  },
+  {
+    id: 65, file: 3, level: "easy",
+    q: "How much excess fluid must a patient typically retain before pitting edema becomes clinically obvious upon physical examination of the feet and ankles?",
+    options: ["At least 4.5 kg (10 lb)", "At least 0.5 kg (1.1 lb)", "At least 1.5 kg (3.3 lb)", "At least 10 kg (22 lb)"],
+    ans: 0,
+    fbEn: "Pitting edema (shown in Figure 26-2) generally becomes clinically apparent only after the patient has retained at least 4.5 kg (10 lb) of fluid.",
+    fbAr: "تظهر الوذمة الانطباعية (Pitting edema) بوضوح عند الفحص السريري بعد احتباس ما لا يقل عن 4.5 كغ (10 أرطال) من السوائل في الجسم."
+  },
+  {
+    id: 66, file: 3, level: "easy",
+    q: "Which laboratory biomarker is released directly from overdistended cardiac ventricles and serves as a key diagnostic indicator for confirming heart failure?",
+    options: ["B-type natriuretic peptide (BNP)", "High-sensitivity C-reactive protein", "Serum creatine kinase-BB", "Serum alkaline phosphatase"],
+    ans: 0,
+    fbEn: "B-type natriuretic peptide (BNP) is released from overdistended cardiac chambers; elevated levels reflect high cardiac filling pressures and confirm HF.",
+    fbAr: "يُفرز الببتيد المدر للصوديوم من النوع ب (BNP) من حجرات القلب المتمددة، ويُعد مؤشراً تشخيصياً أساسياً لتأكيد فشل القلب."
+  },
+  {
+    id: 67, file: 3, level: "easy",
+    q: "What is the recommended daily dietary sodium limit for a patient discharged with chronic heart failure to prevent fluid retention and hospital readmission?",
+    options: ["No more than 2 g/day", "No more than 4 g/day", "No more than 5 g/day", "No more than 500 mg/day"],
+    ans: 0,
+    fbEn: "Current heart failure nutritional guidelines recommend restricting sodium intake to no more than 2 g/day (2,000 mg/day), while routine fluid restriction is no longer advocated.",
+    fbAr: "توصي الإرشادات الغذائية لمرضى فشل القلب بتحديد تناول الصوديوم بما لا يزيد عن 2 غرام يومياً لتجنب احتباس السوائل."
+  },
+  {
+    id: 68, file: 3, level: "easy",
+    q: "A nurse administers an oral loop diuretic such as furosemide to a patient with chronic heart failure. When is the optimal time of day to schedule this medication?",
+    options: ["Early in the morning", "Immediately before bedtime", "With the evening dinner meal", "At midnight during sleep"],
+    ans: 0,
+    fbEn: "Per Chart 26-2, diuretics should be administered early in the day (morning) to prevent nocturia and sleep disruption.",
+    fbAr: "يُعطى مدر البول الفموي في الصباح الباكر لتجنب التبول الليلي المتكرر واضطراب نوم المريض."
+  },
+  {
+    id: 69, file: 3, level: "easy",
+    q: "An emergency nurse receives a patient with acute decompensated heart failure and flash pulmonary edema. What is the immediate priority nursing position for this patient?",
+    options: ["Upright sitting position with legs dangling over the bedside", "Supine flat position with legs elevated 30 degrees", "Left lateral Trendelenburg position with head lowered", "Prone position with arms extended above the head"],
+    ans: 0,
+    fbEn: "Placing the patient upright with legs dangling decreases venous return (preload) to the heart and reduces left ventricular workload while improving lung expansion.",
+    fbAr: "وضع المريض في وضعية الجلوس المنتصب مع تدلي الساقين يقلل العائد الوريدي للقلب ويخفف العبء عن البطين الأيسر ويسهل التنفس."
+  },
+  {
+    id: 70, file: 3, level: "medium",
+    q: "When comparing pharmacotherapy for heart failure with reduced ejection fraction (HFrEF) versus heart failure with preserved ejection fraction (HFpEF), which medication class is uniquely proven to improve survival in patients with HFpEF?",
+    options: ["SGLT2 inhibitors", "Loop diuretics", "Digoxin glycosides", "Intravenous inotropes"],
+    ans: 0,
+    fbEn: "The comparison table highlights that in HFpEF, most drugs alone do not improve survival except SGLT2 inhibitors.",
+    fbAr: "يوضح جدول المقارنة أن معظم الأدوية وحدها لا تحسن البقاء على قيد الحياة في فشل القلب ذي الكسر القذفي المحافظ (HFpEF) باستثناء مثبطات SGLT2."
+  },
+  {
+    id: 71, file: 3, level: "medium",
+    q: "A patient with hypertension and left ventricular hypertrophy has an ejection fraction of 35% on echocardiogram, but has never experienced shortness of breath, fatigue, or edema. Which ACC/AHA stage of heart failure applies?",
+    options: ["Stage B", "Stage A", "Stage C", "Stage D"],
+    ans: 0,
+    fbEn: "Per Table 26-1, Stage B includes patients with structural heart disease or reduced LVEF who have NOT yet developed signs or symptoms of HF.",
+    fbAr: "المرحلة B (Stage B) تشمل المرضى الذين لديهم مرض هيكلي في القلب أو انخفاض في الكسر القذفي ولكن لم تظهر عليهم أعراض فشل القلب بعد."
+  },
+  {
+    id: 72, file: 3, level: "medium",
+    q: "In the neurohormonal pathophysiology of heart failure, how does sustained activation of the renin-angiotensin-aldosterone system (RAAS) worsen heart failure over time?",
+    options: ["Causes vasoconstriction, sodium/water retention, increased afterload, and ventricular remodeling", "Promotes systemic vasodilation, natriuresis, and decreased myocardial oxygen demand", "Inhibits sympathetic catecholamine release and lowers systemic vascular resistance", "Increases renal glomerular filtration and reduces left ventricular end-diastolic volume"],
+    ans: 0,
+    fbEn: "Figure 26-1 shows that decreased renal perfusion activates RAAS, increasing angiotensin II and aldosterone, which drive vasoconstriction, fluid retention, elevated afterload, and maladaptive ventricular remodeling.",
+    fbAr: "يوضح المخطط (26-1) أن تنشيط نظام الرينين-أنجيوتنسين-ألدوستيرون يسبب تضيق الأوعية واحتباس الصوديوم والماء وزيادة الحمل البعدي وإعادة تشكيل البطين الضارة."
+  },
+  {
+    id: 73, file: 3, level: "medium",
+    q: "A nurse auscultates an extra low-pitched heart sound (S3 ventricular gallop) in a patient with left-sided heart failure. What hemodynamic abnormality produces this S3 heart sound?",
+    options: ["Rapid blood flow into a stiff, noncompliant, or volume-overloaded ventricle", "Forceful atrial contraction against a stenotic mitral valve orifice", "Sudden closure of calcified aortic and pulmonic semilunar valves", "Friction rub between inflamed visceral and parietal pericardial layers"],
+    ans: 0,
+    fbEn: "An S3 ventricular gallop occurs early in diastole due to abnormal ventricular filling into a dilated or noncompliant left ventricle.",
+    fbAr: "ينتج صوت القلب الثالث (S3 gallop) عن الامتلاء البطيني غير الطبيعي السريع في بطين متوسع أو غير مرن أثناء الانبساط."
+  },
+  {
+    id: 74, file: 3, level: "medium",
+    q: "A patient with heart failure has serum potassium of 5.8 mmol/L while taking lisinopril. Based on the pharmacotherapy guidelines for ACE inhibitors, what action should the nurse take?",
+    options: ["Hold the ACE inhibitor and notify the provider because potassium exceeds 5.5 mmol/L", "Administer the dose with a potassium-sparing diuretic to enhance natriuresis", "Encourage the patient to use potassium-based salt substitutes at meals", "Double the daily sodium intake to promote renal potassium excretion"],
+    ans: 0,
+    fbEn: "ACE inhibitors cause hyperkalemia; the guidelines explicitly state to stop/hold the medication if serum K+ exceeds 5.5 mmol/L.",
+    fbAr: "تسبب مثبطات الإنزيم المحول للأنجيوتنسين (ACE inhibitors) ارتفاع بوتاسيوم الدم، ويجب إيقافها إذا تجاوز البوتاسيوم 5.5 مليمول/لتر."
+  },
+  {
+    id: 75, file: 3, level: "medium",
+    q: "A patient with HFrEF develops a persistent, dry, hacking cough after starting enalapril. The provider switches the patient to valsartan. How does valsartan avoid causing this adverse effect?",
+    options: ["Blocks angiotensin II receptors directly without inhibiting bradykinin breakdown", "Stimulates beta-2 adrenergic receptors in the bronchial smooth muscle", "Increases renal excretion of prostaglandins and substance P", "Acts solely on the venous capacitance bed without arterial effects"],
+    ans: 0,
+    fbEn: "Angiotensin II receptor blockers (ARBs like valsartan) block angiotensin II at its receptor, providing similar hemodynamic benefits to ACE inhibitors without causing a dry cough.",
+    fbAr: "حاصرات مستقبلات الأنجيوتنسين الثاني (ARBs مثل فالسارتان) تعطي نفس فوائد مثبطات ACE دون أن تسبب السعال الجاف المستمر."
+  },
+  {
+    id: 76, file: 3, level: "medium",
+    q: "A patient with chronic osteoarthritis and heart failure asks if they can take over-the-counter ibuprofen for knee pain. Why should the nurse advise against NSAIDs in heart failure?",
+    options: ["NSAIDs decrease renal perfusion and promote sodium and water retention", "NSAIDs cause severe rebound tachycardia and coronary artery vasospasm", "NSAIDs block the positive inotropic effect of digoxin and beta-blockers", "NSAIDs induce life-threatening hypokalemia and metabolic alkalosis"],
+    ans: 0,
+    fbEn: "NSAIDs inhibit renal prostaglandins, decreasing renal perfusion, impairing diuretic efficacy, and precipitating heart failure exacerbations.",
+    fbAr: "يجب تجنب مضادات الالتهاب غير الستيرويدية (NSAIDs) لدى مرضى فشل القلب لأنها تقلل التروية الكلوية وتسبب احتباس السوائل."
+  },
+  {
+    id: 77, file: 3, level: "medium",
+    q: "According to safe physical activity guidelines for patients with chronic heart failure beginning a home walking program, which instruction should the nurse provide?",
+    options: ["Wait 2 hours after eating a meal and ensure you can talk during exercise", "Exercise outdoors in hot humid weather to promote peripheral vasodilation", "Push through severe shortness of breath to build myocardial endurance", "Perform vigorous isometric weightlifting immediately after breakfast"],
+    ans: 0,
+    fbEn: "Chart 26-3 advises waiting 2 hours after meals before exercising, avoiding extreme weather, maintaining a pace where the patient can talk, and stopping if severe SOB or dizziness occurs.",
+    fbAr: "ينصح جدول التمارين لمرضى فشل القلب بالانتظار ساعتين بعد تناول الطعام، والتأكد من القدرة على التحدث أثناء التمرين، وتجنب الطقس الشديد الحرارة أو البرودة."
+  },
+  {
+    id: 78, file: 3, level: "medium",
+    q: "When counseling a patient with heart failure on hidden nonfood sources of dietary sodium, which over-the-counter products should the nurse instruct the patient to avoid unless approved by the provider?",
+    options: ["Over-the-counter antacids, cough syrups, and laxatives", "Plain acetaminophen tablets and vitamin D3 capsules", "Artificial tear eye drops and topical hydrocortisone cream", "Unflavored sparkling water and fresh lemon juice"],
+    ans: 0,
+    fbEn: "Chart 26-4 highlights nonfood sodium sources, warning patients to avoid nonprescription antacids, cough syrups, and laxatives unless approved by the provider.",
+    fbAr: "يحتوي العديد من الأدوية المتاحة دون وصفة طبية مثل مضادات الحموضة وشراب السعال والملينات على كميات عالية من الصوديوم ويجب تجنبها."
+  },
+  {
+    id: 79, file: 3, level: "medium",
+    q: "In cardiac resynchronization therapy (CRT) used to treat ventricular dyssynchrony in heart failure, where is the third pacing lead positioned to synchronize left ventricular contraction?",
+    options: ["Threaded through the coronary sinus into a lateral vein on the left ventricle", "Anchored directly into the apex of the interventricular septum", "Placed inside the superior vena cava above the sinoatrial node", "Inserted into the pulmonary artery trunk near the pulmonic valve"],
+    ans: 0,
+    fbEn: "As shown in Figure 26-3, CRT uses leads in the right atrium and right ventricle, plus a third lead threaded through the coronary sinus into a left ventricular lateral vein.",
+    fbAr: "في علاج إعادة التزامن القلبي (CRT)، يُمرر السلك الثالث عبر الجيب التاجي (Coronary sinus) إلى وريد جانبي على البطين الأيسر لمزامنة انقباض البطينين."
+  },
+  {
+    id: 80, file: 3, level: "medium",
+    q: "A patient with heart failure calls the clinic after weighing themselves each morning. According to heart failure self-monitoring guidelines, what weight gain threshold requires immediate reporting to the healthcare provider?",
+    options: ["2 to 3 lb (0.9–1.4 kg) in 1 day or 5 lb (2.3 kg) in 1 week", "0.5 lb (0.2 kg) in 1 day or 1 lb (0.45 kg) in 1 week", "6 lb (2.7 kg) in 1 month during winter holidays", "1 lb (0.45 kg) fluctuation after drinking two glasses of water"],
+    ans: 0,
+    fbEn: "Chart 26-6 instructs patients to immediately report a weight gain of 2–3 lb (0.9–1.4 kg) in 1 day or 5 lb (2.3 kg) in 1 week.",
+    fbAr: "يجب إبلاغ مقدم الرعاية الصحية فوراً عند زيادة الوزن بمقدار 2-3 أرطال (0.9-1.4 كغ) في يوم واحد أو 5 أرطال (2.3 كغ) في أسبوع واحد."
+  },
+  {
+    id: 81, file: 3, level: "medium",
+    q: "A patient with acute decompensated heart failure is prescribed intravenous furosemide and intravenous nitroglycerin for pulmonary edema. What vital sign parameter must the nurse verify before administering IV nitroglycerin?",
+    options: ["Adequate systolic blood pressure to prevent severe hypotension", "Heart rate above 130 beats per minute", "Core body temperature below 36.0°C", "Respiratory rate below 12 breaths per minute"],
+    ans: 0,
+    fbEn: "IV vasodilators like nitroglycerin reduce preload and afterload; the nurse must ensure blood pressure allows safe administration without precipitating cardiogenic shock.",
+    fbAr: "يجب التحقق من أن ضغط الدم الانقباضي يسمح بإعطاء النيتروجليسرين الوريدي لتجنب حدوث هبوط حاد في الضغط أو صدمة قلبية."
+  },
+  {
+    id: 82, file: 3, level: "hard",
+    q: "A patient with HFrEF (LVEF 28%) is intolerant to ACE inhibitors, ARBs, and ARNI due to severe angioedema, and has a blood pressure of 118/74 mmHg. Which alternative vasodilator combination is indicated to reduce preload and afterload?",
+    options: ["Hydralazine and isosorbide dinitrate", "Amlodipine and verapamil", "Clonidine and minoxidil", "Aliskiren and spironolactone"],
+    ans: 0,
+    fbEn: "Hydralazine (lowers SVR/afterload) combined with isosorbide dinitrate (venous dilation/lowers preload) is indicated for HFrEF patients who cannot take ACE inhibitors, ARBs, or ARNI (if SBP ≥ 90 mmHg).",
+    fbAr: "يُستخدم مزيج الهيدرالازين وثنائي نترات الإيزوسوربيد كبديل لخفض الحمل القبلي والبعدي لدى مرضى HFrEF الذين لا يستطيعون تناول مثبطات ACE أو ARBs."
+  },
+  {
+    id: 83, file: 3, level: "hard",
+    q: "A 64-year-old patient with Stage C heart failure has a persistent LVEF of 32% despite 6 months of optimal guideline-directed medical therapy and an expected survival exceeding 1 year. Which device therapy is indicated to prevent sudden cardiac death?",
+    options: ["Implantable cardioverter-defibrillator (ICD)", "Temporary transvenous demand pacemaker", "Continuous ambulatory intra-aortic balloon pump", "Permanent left ventricular assist device"],
+    ans: 0,
+    fbEn: "An ICD is recommended to prevent sudden cardiac death in patients with expected survival > 1 year who have LVEF ≤ 35% in Stage C (or ≤ 30% in Stage B).",
+    fbAr: "يُوصى بزراعة مزيل الرجفان القلبي القابل للزرع (ICD) للوقاية من الموت القلبي المفاجئ لدى مرضى المرحلة C الذين يقل لديهم الكسر القذفي عن 35%."
+  },
+  {
+    id: 84, file: 3, level: "hard",
+    q: "A patient with Stage D heart failure experiences severe diuretic-resistant fluid overload and worsening renal congestion. Which bedside mechanical therapy removes excess intravascular fluid directly from the blood?",
+    options: ["Ultrafiltration", "Pericardiocentesis", "Thoracentesis", "Endarterectomy"],
+    ans: 0,
+    fbEn: "Ultrafiltration removes excess fluid through a bedside filter for patients with severe fluid overload resistant to diuretic therapy, requiring close monitoring of output, BP, and hemoglobin.",
+    fbAr: "الترشيح الفائق (Ultrafiltration) هو إجراء بجانب السرير يزيل السوائل الزائدة مباشرة من الدم في حالات احتباس السوائل الشديد المقاوم لمدرات البول."
+  },
+  {
+    id: 85, file: 3, level: "hard",
+    q: "Which triad of hemodynamic and physical assessment findings alerts the nurse to acute cardiac tamponade following cardiac surgery?",
+    options: ["Falling arterial pressure with pulsus paradoxus, rising venous pressure (JVD), and distant heart sounds", "Widened pulse pressure, bounding peripheral pulses, and loud S3 gallop", "Severe systemic hypertension, bradycardia, and hyperactive bowel sounds", "Elevated arterial blood pressure, collapsed neck veins, and pleural friction rub"],
+    ans: 0,
+    fbEn: "Figure 26-4 depicts cardiac tamponade: falling arterial pressure, paradoxical pulse (≥ 10 mmHg drop on inspiration), rising venous pressure (JVD), tachycardia, and distant/muffled heart sounds.",
+    fbAr: "يوضح الشكل (26-4) علامات الاندحاس القلبي (Cardiac tamponade): هبوط الضغط الشرياني مع النبض التناقضي، ارتفاع الضغط الوريدي (JVD)، وخفوت أصوات القلب."
+  },
+  {
+    id: 86, file: 3, level: "hard",
+    q: "During cardiopulmonary bypass (CPB) in coronary artery bypass graft (CABG) surgery, how is deoxygenated blood drained from the patient and returned as oxygenated blood to the systemic circulation?",
+    options: ["Venous cannula drains blood from the right atrium to CPB; aortic cannula returns oxygenated blood to the aorta", "Arterial cannula drains blood from the left ventricle; pulmonary cannula returns blood to the left atrium", "Coronary sinus cannula drains venous blood; femoral vein cannula returns blood to the inferior vena cava", "Carotid cannula drains cerebral blood; subclavian cannula perfuses the coronary arteries directly"],
+    ans: 0,
+    fbEn: "The CABG overview slides show a venous cannula draining deoxygenated blood from the heart (right atrium) to the CPB machine and an aortic cannula returning oxygenated blood to the aorta.",
+    fbAr: "في جراحة المجازة التاجية، تسحب القنية الوريدية الدم من الأذين الأيمن إلى جهاز القلب والرئة الصناعي، وتعيد القنية الأورطية الدم المؤكسج إلى الشريان الأورطي."
+  },
+  {
+    id: 87, file: 3, level: "hard",
+    q: "A patient with chronic heart failure reports daytime oliguria accompanied by waking up three times every night to urinate (recumbent nocturia). What physiological mechanism explains this symptom pattern?",
+    options: ["Lying flat redistributes dependent fluid into the intravascular space, improving renal perfusion at night", "Aldosterone secretion peaks during REM sleep, inhibiting renal sodium reabsorption", "Supine positioning compresses the urinary bladder and triggers detrusor spasms", "Diuretic medications reach peak plasma concentration 14 hours after morning dosing"],
+    ans: 0,
+    fbEn: "During the day, low cardiac output and gravity pool fluid in the legs (oliguria); when lying flat at night, fluid is mobilized into circulation, increasing renal perfusion and causing nocturia.",
+    fbAr: "عند الاستلقاء ليلاً، تعود السوائل المحتبسة في الأطراف السفلية إلى الدورة الدموية مما يحسن التروية الكلوية ويسبب التبول الليلي المتكرر."
+  },
+  {
+    id: 88, file: 3, level: "hard",
+    q: "A patient with heart failure undergoes a formal sleep study after their partner reports loud snoring and apneic episodes. What percentage of heart failure patients have sleep apnea, and what therapy improves nocturnal oxygenation in obstructive sleep apnea?",
+    options: ["About 61%; continuous positive airway pressure (CPAP)", "About 15%; nocturnal high-flow nasal cannula at 15 L/min", "About 85%; nighttime oral loop diuretics and sedatives", "About 30%; supine positioning with supplemental helium"],
+    ans: 0,
+    fbEn: "Approximately 61% of patients with HF have central or obstructive sleep apnea; CPAP improves sleep quality, daytime sleepiness, and nocturnal oxygenation in OSA.",
+    fbAr: "يعاني حوالي 61% من مرضى فشل القلب من انقطاع النفس النومي، ويُعد جهاز الضغط الهوائي الإيجابي المستمر (CPAP) العلاج الفعال لتحسين الأكسجة الليلية."
+  },
+  {
+    id: 89, file: 3, level: "hard",
+    q: "A hospitalized patient with left ventricular failure develops sudden cardiogenic shock with a systolic blood pressure of 78 mmHg and cold, clammy skin. Why is intravenous dobutamine or milrinone considered in HFrEF but not in HFpEF?",
+    options: ["IV inotropes enhance myocardial contractility in low-output systolic failure but do not help stiff diastolic ventricles", "IV inotropes primarily induce peripheral vasoconstriction to raise diastolic filling pressure", "HFpEF patients have excessive endogenous catecholamines that neutralize inotropic infusions", "IV inotropes accelerate ventricular relaxation exclusively in patients with hypertrophic septa"],
+    ans: 0,
+    fbEn: "Per the HFrEF vs. HFpEF table, IV inotropes may be used in acute decompensated HFrEF with low cardiac output to boost contractility, whereas they are not indicated in HFpEF.",
+    fbAr: "تُستخدم مقويات التقلص العضلي الوريدية (IV inotropes) في فشل القلب الانقباضي (HFrEF) ذي النتاج المنخفض لتعزيز الانقباض، ولا تُستطب في HFpEF."
+  },
+  {
+    id: 90, file: 3, level: "hard",
+    q: "A patient taking digoxin and furosemide for heart failure develops nausea, visual halos, and premature ventricular contractions. Which electrolyte disturbance caused by furosemide predisposes the patient to digoxin toxicity?",
+    options: ["Hypokalemia", "Hypernatremia", "Hypercalcemia", "Hypermagnesemia"],
+    ans: 0,
+    fbEn: "Chart 26-2 emphasizes monitoring potassium during loop diuretic therapy because hypokalemia increases myocardial sensitivity to digoxin and precipitates life-threatening digoxin toxicity.",
+    fbAr: "يؤدي نقص بوتاسيوم الدم (Hypokalemia) الناتج عن مدرات البول العروية مثل الفوروسيميد إلى زيادة حساسية عضلة القلب للديجوكسين وحدوث التسمم بالديجوكسين."
+  },
+
+  // ================= FILE 4: VENOUS DISORDERS (91–120) =================
+  {
+    id: 91, file: 4, level: "easy",
+    q: "According to Virchow's triad describing the pathogenesis of venous thromboembolism (VTE), which three primary factors predispose a patient to deep vein thrombosis (DVT)?",
+    options: ["Venous stasis, endothelial damage, and hypercoagulability", "Arterial vasospasm, platelet depletion, and systemic hypotension", "Lymphatic obstruction, hyperalbuminemia, and capillary fragility", "Valve calcification, bradycardia, and respiratory alkalosis"],
+    ans: 0,
+    fbEn: "Virchow's triad consists of three primary mechanisms driving VTE: venous stasis (slowed flow), endothelial wall damage, and hypercoagulability.",
+    fbAr: "يتكون ثالوث فيرشو (Virchow's triad) من ثلاثة عوامل رئيسية تسبب الخثار الوريدي: ركود الدم الوريدي، تلف البطانة الوعائية، وفرط التخثر."
+  },
+  {
+    id: 92, file: 4, level: "easy",
+    q: "During a vascular assessment, a nurse compares clinical signs of superficial thrombophlebitis versus deep vein thrombosis. Which physical finding is characteristic of superficial thrombophlebitis?",
+    options: ["Red, warm, tender, palpable cord along a superficial vein", "Massive unilateral thigh swelling with cyanotic skin discoloration", "Absent dorsalis pedis pulse with cold, pale toes", "Painless brown hemosiderin staining without localized warmth"],
+    ans: 0,
+    fbEn: "Superficial thrombophlebitis causes localized pain, tenderness, redness, warmth, and a palpable indurated cord along the superficial vein.",
+    fbAr: "يتميز التهاب الوريد الخثاري السطحي باحمرار وسخونة وألم وحبل صلب محسوس على طول الوريد السطحي."
+  },
+  {
+    id: 93, file: 4, level: "easy",
+    q: "Why should a nurse avoid relying on Homans' sign (calf pain on passive foot dorsiflexion) to diagnose deep vein thrombosis?",
+    options: ["It is neither sensitive nor specific and can dislodge a thrombus", "It only becomes positive after pulmonary embolism has already occurred", "It requires specialized Doppler ultrasound equipment to elicit safely", "It exclusively detects superficial saphenous vein varicosities"],
+    ans: 0,
+    fbEn: "Homans' sign is no longer recommended because it lacks sensitivity and specificity (many other conditions cause calf pain) and risks dislodging a clot.",
+    fbAr: "لا يُنصح بالاعتماد على علامة هومانز (Homans' sign) لأنها غير دقيقة (ليست حساسة ولا نوعية) وقد تؤدي إلى تحريك الخثرة."
+  },
+  {
+    id: 94, file: 4, level: "easy",
+    q: "Which non-invasive diagnostic imaging test is the primary study of choice to confirm deep vein thrombosis by evaluating venous compressibility and blood flow?",
+    options: ["Venous duplex ultrasonography", "Contrast-enhanced arterial angiography", "Resting 12-lead electrocardiogram", "Ankle-brachial pressure index"],
+    ans: 0,
+    fbEn: "Venous duplex ultrasonography (compression ultrasound with Doppler) is the primary diagnostic test of choice for suspected DVT.",
+    fbAr: "يُعد تصوير الأوردة بالموجات فوق الصوتية المزدوجة (Venous duplex ultrasonography) الفحص التشخيصي الأول لتأكيد الخثار الوريدي العميق."
+  },
+  {
+    id: 95, file: 4, level: "easy",
+    q: "A patient is started on continuous intravenous unfractionated heparin for acute deep vein thrombosis. Which laboratory test must the nurse monitor regularly to evaluate therapeutic anticoagulation?",
+    options: ["Activated partial thromboplastin time (aPTT)", "International normalized ratio (INR)", "Serum fibrinogen degradation products", "Bleeding time and platelet aggregation"],
+    ans: 0,
+    fbEn: "Unfractionated heparin therapy is monitored using the aPTT (typically targeting 1.5 to 2.5 times the control value) alongside platelet counts.",
+    fbAr: "تُراقب فعالية الهيبارين غير المجزأ (UFH) عبر فحص زمن الثرومبوبلاستين الجزئي المنشط (aPTT)."
+  },
+  {
+    id: 96, file: 4, level: "easy",
+    q: "A nurse administers subcutaneous enoxaparin (a low-molecular-weight heparin) to prevent postoperative venous thromboembolism. Where is the preferred anatomical injection site?",
+    options: ["Anterolateral or posterolateral abdominal wall (love handles)", "Deltoid muscle using the Z-track intramuscular technique", "Anterior thigh directly over the femoral artery pulse", "Volar forearm two inches below the antecubital fossa"],
+    ans: 0,
+    fbEn: "Subcutaneous LMWH (enoxaparin) is injected into the anterolateral or posterolateral abdominal subcutaneous tissue, avoiding rubbing the site afterward.",
+    fbAr: "يُحقن الهيبارين منخفض الوزن الجزيئي (مثل إينوكسابارين) تحت الجلد في الجدار البطني الأمامي الجانبي أو الخلفي الجانبي دون تدليك المنطقة."
+  },
+  {
+    id: 97, file: 4, level: "easy",
+    q: "What is the standard therapeutic target range for the International Normalized Ratio (INR) in a patient receiving warfarin therapy for uncomplicated deep vein thrombosis?",
+    options: ["2.0 to 3.0", "1.0 to 1.5", "3.5 to 4.5", "0.8 to 1.2"],
+    ans: 0,
+    fbEn: "For most indications including DVT/VTE treatment, warfarin dosing is adjusted to maintain an INR between 2.0 and 3.0.",
+    fbAr: "يتراوح المعدل العلاجي المستهدف للنسبة المعيارية الدولية (INR) لمرضى الخثار الوريدي العميق الذين يتناولون الوارفارين بين 2.0 و 3.0."
+  },
+  {
+    id: 98, file: 4, level: "easy",
+    q: "A nurse is teaching a patient with chronic venous insufficiency how to position their legs while resting to promote venous return. What is the correct extremity position?",
+    options: ["Elevated above the level of the heart", "Dangling below the level of the heart", "Crossed tightly at the ankles while seated", "Flexed at 90 degrees at the knees continuously"],
+    ans: 0,
+    fbEn: "Unlike arterial insufficiency, venous insufficiency requires elevating the legs above heart level to reduce venous hydrostatic pressure and edema.",
+    fbAr: "في القصور الوريدي المزمن، يجب رفع الساقين فوق مستوى القلب لتعزيز العائد الوريدي وتقليل الوذمة."
+  },
+  {
+    id: 99, file: 4, level: "easy",
+    q: "During a lower extremity skin assessment, a nurse observes brownish discoloration and thick, leathery skin around the medial malleolus. Which condition is most consistent with these findings?",
+    options: ["Chronic venous insufficiency (CVI)", "Acute arterial thromboembolism", "Raynaud phenomenon vasospasm", "Buerger disease (thromboangiitis obliterans)"],
+    ans: 0,
+    fbEn: "Chronic venous hypertension causes RBC extravasation and hemosiderin deposition, producing characteristic brownish pigmentation and lipodermatosclerosis near the medial malleolus.",
+    fbAr: "يسبب القصور الوريدي المزمن ترسب الهيموسيديرين مما يؤدي إلى تصبغ بني وسماكة في الجلد حول الكعب الإنسي (Medial malleolus)."
+  },
+  {
+    id: 100, file: 4, level: "medium",
+    q: "How do competent bicuspid venous valves and the calf skeletal muscle pump work together to prevent venous hypertension in the lower extremities during ambulation?",
+    options: ["Valves prevent retrograde blood flow while muscle contraction propels blood toward the heart", "Valves actively contract rhythmically to pump venous blood against arterial pressure", "Muscle relaxation closes venous valves to trap blood in the superficial saphenous system", "Valves dilate during standing to pool blood safely inside the deep calf veins"],
+    ans: 0,
+    fbEn: "During ambulation, calf muscle contraction squeezes deep veins to propel blood upward while competent one-way valves prevent backward reflux.",
+    fbAr: "تعمل الصمامات الوريدية أحادية الاتجاه مع انقباض عضلات الساق على دفع الدم للأعلى نحو القلب ومنع ارتجاعه للأسفل."
+  },
+  {
+    id: 101, file: 4, level: "medium",
+    q: "A hospitalized patient with acute lower extremity deep vein thrombosis asks when they will be permitted to walk. According to current evidence-based guidelines, when should ambulation begin?",
+    options: ["Once therapeutic anticoagulation is achieved and pain/swelling improve", "After 14 days of strict motionless bed rest in the supine position", "Immediately upon diagnosis before any anticoagulant is administered", "Only after a repeat duplex ultrasound confirms complete clot disappearance"],
+    ans: 0,
+    fbEn: "Early ambulation is safe and encouraged once anticoagulation is therapeutic and acute symptoms subside, reducing post-thrombotic syndrome without increasing PE risk.",
+    fbAr: "يُشجع المريض على المشي المبكر بمجرد بدء مفعول مضادات التخثر العلاجي وتحسن الألم والتورم، مما يقلل من متلازمة ما بعد الخثار."
+  },
+  {
+    id: 102, file: 4, level: "medium",
+    q: "A nurse applies graduated compression stockings to a patient with venous insufficiency. What critical fitting and application instruction must the nurse follow to prevent tourniquet-like ischemia?",
+    options: ["Measure calf/thigh circumference accurately and ensure stockings are wrinkle-free without rolling down", "Apply stockings after the patient has stood for 2 hours to maximize venous compression", "Fold the top elastic band over twice below the knee for extra secure support", "Keep the stockings on continuously for 7 days without removing for skin inspection"],
+    ans: 0,
+    fbEn: "Graduated compression stockings must be properly measured, applied before getting out of bed (when edema is minimal), smoothed free of wrinkles, and never rolled down (which acts as a tourniquet).",
+    fbAr: "يجب قياس الجوارب الضاغطة بدقة وارتداؤها قبل النهوض من السرير دون طي حافتها العلوية أو ترك تجاعيد تمنع تدفق الدم."
+  },
+  {
+    id: 103, file: 4, level: "medium",
+    q: "A patient transitioning from intravenous heparin to oral warfarin for deep vein thrombosis asks why both medications are administered together for the first 5 days. What is the nurse's best explanation?",
+    options: ["Warfarin takes several days to deplete existing clotting factors and reach a therapeutic INR", "Heparin enhances the gastrointestinal absorption of oral warfarin tablets", "Combining both drugs permanently dissolves the existing deep vein thrombus", "Warfarin prevents heparin-induced thrombocytopenia during the first week"],
+    ans: 0,
+    fbEn: "Heparin and warfarin overlap for at least 5 days (and until INR is 2.0–3.0 for 24 hours) because warfarin inhibits synthesis of new vitamin K-dependent factors but does not affect circulating factors.",
+    fbAr: "يُعطى الهيبارين والوارفارين معاً لمدة 5 أيام على الأقل لأن الوارفارين يحتاج عدة أيام لتثبيط عوامل التخثر والوصول إلى مستوى INR العلاجي."
+  },
+  {
+    id: 104, file: 4, level: "medium",
+    q: "A patient taking warfarin for venous thromboembolism asks about dietary restrictions regarding green leafy vegetables. What accurate dietary guidance should the nurse provide?",
+    options: ["Maintain a consistent daily intake of vitamin K-rich foods rather than avoiding them completely", "Eliminate all spinach, kale, and broccoli permanently from your diet", "Double your intake of green salads whenever you miss a warfarin dose", "Take high-dose vitamin K supplements daily to stabilize your INR"],
+    ans: 0,
+    fbEn: "Patients on warfarin should keep their vitamin K intake consistent from day to day rather than eliminating green leafy vegetables or making sudden dietary changes.",
+    fbAr: "يجب على مريض الوارفارين الحفاظ على تناول كمية ثابتة ومنتظمة من الأطعمة الغنية بفيتامين K يومياً بدلاً من منعها تماماً."
+  },
+  {
+    id: 105, file: 4, level: "medium",
+    q: "In a patient with deep vein thrombosis who has a contraindication to anticoagulation, where is a percutaneous inferior vena cava (IVC) filter placed to trap migrating lower-extremity emboli?",
+    options: ["Below the renal veins to trap emboli migrating from the lower extremities", "Above the hepatic veins inside the right atrium to prevent stroke", "Inside the femoral artery bifurcation to restore pedal perfusion", "Across the aortic arch to block paradoxical cerebral emboli"],
+    ans: 0,
+    fbEn: "An IVC filter is inserted percutaneously into the inferior vena cava (typically infrarenal) to trap large emboli from lower extremity DVT before they reach the lungs.",
+    fbAr: "يُزرع مرشح الوريد الأجوف السفلي (IVC filter) تحت مستوى الأوردة الكلوية لاصطياد الخثرات القادمة من الأطراف السفلية ومنع وصولها إلى الرئتين."
+  },
+  {
+    id: 106, file: 4, level: "medium",
+    q: "When differentiating chronic venous stasis ulcers from peripheral arterial ischemic ulcers, which clinical characteristics accurately describe a venous ulcer?",
+    options: ["Located near the medial malleolus with irregular borders, heavy exudate, and moderate pain", "Located on the tips of toes with punched-out round borders, dry base, and severe pain", "Located over the lateral heel with black eschar and absent pedal pulses", "Located on the plantar metatarsal heads with deep tunneling and neuropathic numbness"],
+    ans: 0,
+    fbEn: "Venous ulcers typically occur around the medial malleolus, have irregular/shallow margins, pink granulation tissue with moderate-to-heavy exudate, and mild-to-moderate pain relieved by elevation.",
+    fbAr: "تقع القرح الوريدية عادة حول الكعب الإنسي وتتميز بحواف غير منتظمة وإفرازات غزيرة وألم خفيف إلى متوسط يخف برفع الساق."
+  },
+  {
+    id: 107, file: 4, level: "medium",
+    q: "A patient with chronic venous insufficiency has a non-infected venous leg ulcer with moderate exudate and adequate arterial circulation (ABI 1.05). What is the cornerstone of medical therapy to heal the ulcer?",
+    options: ["Graduated multilayer compression therapy combined with moist wound dressings", "Strict limb dependency with dry gauze dressings changed once weekly", "High-dose systemic corticosteroids and complete immobilization", "Topical heating pads applied directly over the ulcer bed twice daily"],
+    ans: 0,
+    fbEn: "Compression therapy (e.g., multilayer elastic wraps or Unna boot) is the cornerstone of venous ulcer healing once adequate arterial flow (ABI ≥ 0.8) is confirmed.",
+    fbAr: "يُعد العلاج بالضغط المتدرج (Compression therapy) حجر الزاوية في التئام القرح الوريدية بعد التأكد من سلامة التروية الشريانية."
+  },
+  {
+    id: 108, file: 4, level: "medium",
+    q: "A patient with symptomatic great saphenous vein varicosities undergoes endovenous thermal ablation (radiofrequency or laser). What post-procedure instruction is essential during the first week?",
+    options: ["Wear prescribed compression stockings and walk regularly while avoiding prolonged standing", "Maintain strict bed rest with the leg immobilized in a plaster cast for 10 days", "Soak the treated leg in hot whirlpool baths twice daily to prevent bruising", "Cross the legs while sitting to promote collateral superficial vein dilation"],
+    ans: 0,
+    fbEn: "After endovenous ablation or sclerotherapy, patients wear compression stockings and walk frequently to promote deep venous flow and prevent thrombosis, while avoiding prolonged standing/sitting.",
+    fbAr: "بعد كيّ الدوالي الوريدية، يجب على المريض ارتداء الجوارب الضاغطة والمشي بانتظام وتجنب الوقوف أو الجلوس لفترات طويلة."
+  },
+  {
+    id: 109, file: 4, level: "medium",
+    q: "Which direct oral anticoagulant (DOAC) acts as a direct thrombin (Factor IIa) inhibitor rather than a Factor Xa inhibitor when prescribed for venous thromboembolism?",
+    options: ["Dabigatran", "Rivaroxaban", "Apixaban", "Edoxaban"],
+    ans: 0,
+    fbEn: "Dabigatran is a direct thrombin (Factor IIa) inhibitor, whereas rivaroxaban, apixaban, and edoxaban are direct Factor Xa inhibitors.",
+    fbAr: "دابيغاتران (Dabigatran) هو مثبط مباشر للثرومبين (العامل IIa)، بينما ريفاروكسابان وأبيكسابان وإيدوكسابان هي مثبطات للعامل Xa."
+  },
+  {
+    id: 110, file: 4, level: "medium",
+    q: "A nurse administers sequential compression devices (SCDs) to a bedridden postoperative patient to prevent deep vein thrombosis. Which assessment finding requires the nurse to withhold SCD application?",
+    options: ["Suspected acute deep vein thrombosis or severe peripheral arterial ischemia in the leg", "History of mild seasonal allergic rhinitis and controlled hypertension", "Postoperative day 1 following laparoscopic cholecystectomy", "Presence of mild bilateral dependent ankle edema from IV fluids"],
+    ans: 0,
+    fbEn: "SCDs are contraindicated in patients with known/suspected acute DVT (risk of dislodging the clot) or severe peripheral arterial disease/ischemia.",
+    fbAr: "يُمنع استخدام أجهزة الضغط المتتابع (SCDs) في حال وجود خثار وريدي عميق حاد مشتبه به (لتجنب تحريك الجلطة) أو نقص تروية شرياني شديد."
+  },
+  {
+    id: 111, file: 4, level: "medium",
+    q: "A patient taking apixaban for recurrent deep vein thrombosis asks if routine monthly INR blood tests are required. How should the nurse respond?",
+    options: ["Routine INR monitoring is not required because DOACs have predictable pharmacokinetics", "Weekly INR and aPTT tests are mandatory to adjust the daily dose", "Monthly prothrombin time testing is needed only if you eat green vegetables", "Daily fingerstick INR checks must be performed before each morning pill"],
+    ans: 0,
+    fbEn: "Direct oral anticoagulants (DOACs) have rapid onset and predictable anticoagulation effects, eliminating the need for routine INR/aPTT coagulation monitoring.",
+    fbAr: "لا تتطلب مضادات التخثر الفموية المباشرة (DOACs) مراقبة دورية لفحص INR نظراً لثبات وتوقع فعاليتها الدوائية."
+  },
+  {
+    id: 112, file: 4, level: "hard",
+    q: "A patient receiving continuous intravenous unfractionated heparin for 6 days has a platelet count drop from 260,000/µL to 115,000/µL along with a new arterial thrombus. What is the priority nursing and medical intervention?",
+    options: ["Stop all heparin immediately (including flushes) and initiate a non-heparin anticoagulant", "Administer protamine sulfate and switch to subcutaneous low-molecular-weight heparin", "Transfuse 2 units of platelets immediately while continuing the heparin infusion", "Reduce the heparin infusion rate by 50% and recheck platelets in 48 hours"],
+    ans: 0,
+    fbEn: "A >50% platelet drop with paradoxical thrombosis indicates heparin-induced thrombocytopenia (HIT). All heparin (including LMWH and line flushes) must be stopped immediately and replaced with a non-heparin anticoagulant (e.g., argatroban).",
+    fbAr: "انخفاض الصفائح الدموية بأكثر من 50% مع حدوث جلطات يشير إلى نقص الصفيحات المحدث بالهيبارين (HIT)، ويجب إيقاف جميع أنواع الهيبارين فوراً واستخدام بديل غير هيباريني."
+  },
+  {
+    id: 113, file: 4, level: "hard",
+    q: "A patient on warfarin for deep vein thrombosis presents to the clinic with an INR of 6.8 and minor epistaxis that stopped with direct pressure. According to anticoagulation reversal guidelines, which intervention is anticipated?",
+    options: ["Hold warfarin and administer a low dose of oral vitamin K (phytonadione)", "Administer intravenous protamine sulfate 50 mg over 10 minutes", "Administer idarucizumab intravenously and resume warfarin tomorrow", "Continue warfarin at half dose and schedule a repeat INR in 2 weeks"],
+    ans: 0,
+    fbEn: "For markedly elevated INR (> 5.0–10.0) without major life-threatening bleeding, holding warfarin and giving low-dose oral vitamin K1 (phytonadione) safely lowers the INR.",
+    fbAr: "عند ارتفاع INR بشكل كبير (6.8) دون نزيف مهدد للحياة، يُوقف الوارفارين وتُعطى جرعة منخفضة من فيتامين K الفموي (Phytonadione)."
+  },
+  {
+    id: 114, file: 4, level: "hard",
+    q: "A patient with massive iliofemoral deep vein thrombosis develops sudden, severe pain, massive limb edema, and cyanotic discoloration of the entire leg (phlegmasia cerulea dolens). What is the primary pathophysiological threat?",
+    options: ["Near-total venous outflow obstruction raising compartmental pressure and compromising arterial inflow", "Isolated superficial saphenous spasm causing benign transient skin mottling", "Excessive lymphatic drainage depleting interstitial fluid volume rapidly", "Chronic venous valve incompetence causing painless hyperpigmentation"],
+    ans: 0,
+    fbEn: "Phlegmasia cerulea dolens is a limb-threatening emergency where massive iliofemoral thrombosis blocks nearly all venous outflow, increasing tissue pressure until arterial perfusion fails (venous gangrene).",
+    fbAr: "تُعد حالة (Phlegmasia cerulea dolens) طارئة تهدد الطرف حيث يؤدي الانسداد الوريدي الشامل إلى ارتفاع الضغط الداخلي وتوقف التروية الشريانية."
+  },
+  {
+    id: 115, file: 4, level: "hard",
+    q: "A 66-year-old patient with severe chronic kidney disease (creatinine clearance 18 mL/min) is diagnosed with acute deep vein thrombosis. Which anticoagulant regimen is safest in severe renal impairment?",
+    options: ["Intravenous unfractionated heparin bridged to oral warfarin", "Full-dose subcutaneous enoxaparin twice daily", "Standard-dose oral dabigatran 150 mg twice daily", "Subcutaneous fondaparinux once daily without dose adjustment"],
+    ans: 0,
+    fbEn: "LMWH (enoxaparin), fondaparinux, and dabigatran are renally cleared and contraindicated or require major adjustment in severe renal failure (CrCl < 30 mL/min); UFH and warfarin are preferred.",
+    fbAr: "في حالات الفشل الكلوي الشديد (تصفية الكرياتينين < 30 مل/دقيقة)، يُعد الهيبارين غير المجزأ (UFH) مع الوارفارين الخيار الأكثر أماناً لأن LMWH ودابيغاتران يُطرحان عبر الكلى."
+  },
+  {
+    id: 116, file: 4, level: "hard",
+    q: "A patient with a history of left lower extremity deep vein thrombosis 1 year ago presents with chronic aching, heaviness, ankle edema that worsens by evening, and venous stasis dermatitis. Which long-term complication has developed?",
+    options: ["Post-thrombotic syndrome (PTS)", "Acute compartment syndrome", "Thromboangiitis obliterans", "Subclavian steal syndrome"],
+    ans: 0,
+    fbEn: "Post-thrombotic syndrome (PTS) affects up to 20–50% of patients after DVT due to thrombus-induced destruction of venous valves, leading to chronic venous hypertension.",
+    fbAr: "متلازمة ما بعد الخثار (Post-thrombotic syndrome) تحدث نتيجة تلف الصمامات الوريدية بسبب الجلطة السابقة، مما يؤدي إلى ارتفاع الضغط الوريدي المزمن."
+  },
+  {
+    id: 117, file: 4, level: "hard",
+    q: "A nurse applies an Unna boot (zinc oxide-impregnated paste bandage) to a patient with a venous stasis ulcer. Prior to applying this rigid compression dressing, which vascular assessment must be verified?",
+    options: ["Palpable pedal pulses or an ABI ≥ 0.80 to rule out arterial insufficiency", "Positive Homans' sign and elevated serum D-dimer level", "Absence of peripheral edema and dry, non-exudative wound bed", "INR greater than 3.5 and platelet count above 400,000/µL"],
+    ans: 0,
+    fbEn: "Compression therapy (including an Unna boot) is contraindicated in significant arterial insufficiency; the nurse must confirm adequate arterial flow (ABI ≥ 0.80 or palpable pulses) first.",
+    fbAr: "قبل تطبيق ضمادة الضغط (مثل Unna boot) لعلاج القرح الوريدية، يجب التحقق من سلامة التروية الشريانية (مؤشر ABI ≥ 0.80 أو جس النبض القدمي)."
+  },
+  {
+    id: 118, file: 4, level: "hard",
+    q: "A patient taking dabigatran for venous thromboembolism suffers severe trauma requiring emergency neurosurgery. Which specific reversal agent should the nurse prepare to administer?",
+    options: ["Idarucizumab", "Andexanet alfa", "Protamine sulfate", "Phytonadione"],
+    ans: 0,
+    fbEn: "Idarucizumab (Praxbind) is the specific monoclonal antibody reversal agent for dabigatran, whereas andexanet alfa reverses Factor Xa inhibitors.",
+    fbAr: "إيداروسيزوماب (Idarucizumab) هو الترياق النوعي لعكس مفعول دواء دابيغاتران في حالات الطوارئ."
+  },
+  {
+    id: 119, file: 4, level: "hard",
+    q: "A patient with deep vein thrombosis treated with intravenous heparin has an aPTT result of 115 seconds (control 30 seconds; therapeutic target 45–75 seconds) and develops hematuria. After stopping the heparin infusion, what antidote reverses unfractionated heparin?",
+    options: ["Protamine sulfate", "Vitamin K1", "Tranexamic acid", "Deferoxamine"],
+    ans: 0,
+    fbEn: "Protamine sulfate binds to unfractionated heparin to form a stable inactive salt, rapidly reversing its anticoagulant effect.",
+    fbAr: "كبريتات البروتامين (Protamine sulfate) هي الترياق النوعي الذي يعكس مفعول الهيبارين غير المجزأ بسرعة."
+  },
+  {
+    id: 120, file: 4, level: "hard",
+    q: "A patient with suspected deep vein thrombosis has a low pretest probability score (Wells score = 0) and undergoes a quantitative D-dimer assay, which returns negative (< 500 ng/mL). How does this result guide clinical management?",
+    options: ["Effectively rules out acute DVT without needing immediate invasive venography", "Confirms acute proximal DVT and requires immediate thrombolytic infusion", "Indicates severe hepatic failure and requires vitamin K administration", "Proves chronic arterial occlusion and necessitates surgical embolectomy"],
+    ans: 0,
+    fbEn: "A negative D-dimer test has high negative predictive value; combined with a low clinical probability score, it safely rules out acute VTE.",
+    fbAr: "نتيجة فحص D-dimer السلبية مع انخفاض الاحتمالية السريرية تستبعد وجود خثار وريدي عميق حاد بدقة عالية."
+  },
+
+  // ================= FILE 5: HYPERTENSION (121–150) =================
+  {
+    id: 121, file: 5, level: "easy",
+    q: "According to the ACC/AHA adult blood pressure classification guidelines, how is a blood pressure reading of 126/78 mmHg categorized?",
+    options: ["Elevated blood pressure", "Normal blood pressure", "Stage 1 hypertension", "Stage 2 hypertension"],
+    ans: 0,
+    fbEn: "Per ACC/AHA guidelines, Normal BP is < 120/< 80 mmHg, Elevated BP is 120–129/< 80 mmHg, Stage 1 HTN is 130–139 or 80–89 mmHg, and Stage 2 HTN is ≥ 140 or ≥ 90 mmHg.",
+    fbAr: "وفقاً لتصنيف جمعية القلب الأمريكية (ACC/AHA)، يُصنف ضغط الدم 126/78 ملم زئبق ضمن فئة الضغط المرتفع (Elevated blood pressure: 120-129 / <80)."
+  },
+  {
+    id: 122, file: 5, level: "easy",
+    q: "Which type of hypertension accounts for 90% to 95% of all diagnosed adult cases and has no single identifiable organic cause?",
+    options: ["Primary (essential) hypertension", "Secondary renovascular hypertension", "Pheochromocytoma-induced hypertension", "Gestational preeclampsia hypertension"],
+    ans: 0,
+    fbEn: "Primary (essential) hypertension comprises 90–95% of all cases and results from complex genetic and environmental interactions rather than a single identifiable cause.",
+    fbAr: "يمثل ارتفاع ضغط الدم الأولي (الأساسي) ما نسبته 90% إلى 95% من الحالات ولا يوجد له سبب عضوي واحد محدد."
+  },
+  {
+    id: 123, file: 5, level: "easy",
+    q: "Based on the hemodynamic relationship governing systemic arterial blood pressure (BP = CO × PVR), which two physiological variables directly determine arterial blood pressure?",
+    options: ["Cardiac output and peripheral vascular resistance", "Stroke volume and serum albumin concentration", "Heart rate and pulmonary capillary wedge pressure", "Venous capacitance and arterial oxygen saturation"],
+    ans: 0,
+    fbEn: "Arterial Blood Pressure = Cardiac Output (CO) × Peripheral Vascular Resistance (PVR). Elevation in either factor raises blood pressure.",
+    fbAr: "يُحدد ضغط الدم الشرياني بضرب النتاج القلبي (Cardiac output) في المقاومة الوعائية المحيطية (Peripheral vascular resistance)."
+  },
+  {
+    id: 124, file: 5, level: "easy",
+    q: "Why is chronic primary hypertension commonly referred to as the 'silent killer' during patient education?",
+    options: ["Patients typically remain asymptomatic until severe target-organ damage occurs", "It causes sudden painless cardiac arrest without any measurable BP rise", "Antihypertensive medications mask all symptoms of acute stroke", "Blood pressure only elevates during deep sleep when patients are unaware"],
+    ans: 0,
+    fbEn: "Hypertension is called the 'silent killer' because patients usually have no symptoms while elevated pressure progressively damages the heart, brain, kidneys, and eyes.",
+    fbAr: "يُسمى ارتفاع ضغط الدم بالقاتل الصامت لأن المريض غالباً لا يشعر بأي أعراض حتى يحدث تلف خطير في الأعضاء الحيوية."
+  },
+  {
+    id: 125, file: 5, level: "easy",
+    q: "Which organs represent the primary target organs damaged by prolonged, uncontrolled systemic hypertension?",
+    options: ["Heart, brain, kidneys, and eyes (retina)", "Lungs, pancreas, spleen, and gallbladder", "Thyroid gland, stomach, colon, and bladder", "Skeletal muscles, skin, lymph nodes, and bone marrow"],
+    ans: 0,
+    fbEn: "Chronic hypertension causes target-organ damage primarily in the heart (LVH, HF, CAD), brain (stroke/TIA), kidneys (nephrosclerosis/CKD), and eyes (hypertensive retinopathy).",
+    fbAr: "الأعضاء المستهدفة الرئيسية التي تتضرر بسبب ارتفاع ضغط الدم المزمن هي: القلب، الدماغ، الكلى، والعينان (الشبكية)."
+  },
+  {
+    id: 126, file: 5, level: "easy",
+    q: "A nurse is teaching a patient with Stage 1 hypertension about the DASH (Dietary Approaches to Stop Hypertension) eating plan. Which food groups are emphasized in this diet?",
+    options: ["Fruits, vegetables, whole grains, and low-fat dairy products", "Red meats, full-fat cheeses, and refined bakery pastries", "Canned soups, processed deli meats, and salted snacks", "High-fructose beverages, organ meats, and saturated oils"],
+    ans: 0,
+    fbEn: "The DASH diet emphasizes fruits, vegetables, whole grains, poultry, fish, nuts, and low-fat dairy while reducing saturated fat, sweets, and sodium.",
+    fbAr: "يركز نظام DASH الغذائي على الفواكه والخضروات والحبوب الكاملة ومنتجات الألبان قليلة الدسم مع تقليل الصوديوم والدهون المشبعة."
+  },
+  {
+    id: 127, file: 5, level: "easy",
+    q: "Which lifestyle modification produces the single greatest reduction in systolic blood pressure per unit of intervention in overweight adults with hypertension?",
+    options: ["Weight reduction (approx. 1 mmHg drop per 1 kg lost)", "Reducing caffeine intake to two cups per day", "Taking daily multivitamin and calcium supplements", "Performing static handgrip exercises once weekly"],
+    ans: 0,
+    fbEn: "Weight loss produces the largest BP reduction among lifestyle modifications (roughly 5–20 mmHg per 10 kg lost, or ~1 mmHg per kg).",
+    fbAr: "يُحقق إنقاص الوزن أكبر انخفاض في ضغط الدم الانقباضي مقارنة ببقية تعديلات نمط الحياة (حوالي 1 ملم زئبق لكل 1 كغ مفقود)."
+  },
+  {
+    id: 128, file: 5, level: "easy",
+    q: "A patient is newly diagnosed with Stage 2 hypertension (BP 156/96 mmHg). According to ACC/AHA guidelines, how is initial pharmacotherapy typically structured?",
+    options: ["Initiate two first-line antihypertensive agents from different classes", "Begin a 6-month trial of lifestyle changes alone before any medication", "Prescribe a high-dose loop diuretic combined with an alpha-blocker", "Administer sublingual nifedipine at home whenever BP exceeds 150 mmHg"],
+    ans: 0,
+    fbEn: "For Stage 2 hypertension (≥ 140/90 mmHg), guidelines recommend initiating two first-line agents of different classes (either separately or as a fixed-dose combination) alongside lifestyle changes.",
+    fbAr: "في المرحلة الثانية من ارتفاع ضغط الدم (≥ 140/90)، توصي الإرشادات ببدء العلاج بدواءين من فئتين مختلفتين من أدوية الخط الأول مع تعديل نمط الحياة."
+  },
+  {
+    id: 129, file: 5, level: "easy",
+    q: "Which parameter distinguishes a hypertensive emergency from a hypertensive urgency in a patient presenting with blood pressure of 210/124 mmHg?",
+    options: ["Presence of acute or progressive target-organ damage", "Systolic blood pressure exceeding 200 mmHg", "Patient report of mild generalized tension headache", "History of missing two doses of oral antihypertensives"],
+    ans: 0,
+    fbEn: "Hypertensive emergency is defined by severely elevated BP (> 180/120 mmHg) accompanied by acute target-organ damage (e.g., encephalopathy, stroke, ACS, pulmonary edema, aortic dissection); urgency lacks acute organ damage.",
+    fbAr: "الفرق الجوهري بين الطارئة ارتفاع الضغط (Emergency) والإلحاح (Urgency) هو وجود تلف حاد في الأعضاء المستهدفة في الحالة الطارئة."
+  },
+  {
+    id: 130, file: 5, level: "medium",
+    q: "A nurse prepares to measure a patient's blood pressure in the outpatient clinic. Which measurement error occurs if the nurse selects a blood pressure cuff whose bladder width is too narrow for the patient's arm?",
+    options: ["Falsely elevated blood pressure reading", "Falsely low blood pressure reading", "Absent Korotkoff phase IV diastolic sound", "Artificially widened pulse pressure with low systolic reading"],
+    ans: 0,
+    fbEn: "Using a cuff that is too small/narrow requires higher inflation pressure to compress the artery, resulting in a falsely high BP reading.",
+    fbAr: "استخدام كف ضغط أصغر أو أضيق من محيط ذراع المريض يؤدي إلى قراءة مرتفعة بشكل خاطئ."
+  },
+  {
+    id: 131, file: 5, level: "medium",
+    q: "During a routine physical examination, a patient has a blood pressure of 148/92 mmHg in the clinic, but ambulatory home blood pressure monitoring consistently averages 118/74 mmHg. Which phenomenon does this represent?",
+    options: ["White-coat hypertension", "Masked hypertension", "Pseudohypertension", "Orthostatic hypotension"],
+    ans: 0,
+    fbEn: "White-coat hypertension occurs when BP is elevated in the clinical setting (≥ 130/80 mmHg) but normal outside the office during daily life.",
+    fbAr: "ارتفاع ضغط الدم ذو المعطف الأبيض (White-coat hypertension) يحدث عندما يرتفع الضغط داخل العيادة ويكون طبيعياً في المنزل."
+  },
+  {
+    id: 132, file: 5, level: "medium",
+    q: "A 32-year-old patient presents with sudden onset of severe hypertension (188/114 mmHg), episodic pounding headaches, profuse diaphoresis, and palpitations. Which secondary cause of hypertension should the nurse suspect?",
+    options: ["Pheochromocytoma", "Primary hyperaldosteronism", "Coarctation of the aorta", "Obstructive sleep apnea"],
+    ans: 0,
+    fbEn: "Pheochromocytoma (an adrenal medulla tumor secreting excess catecholamines) classically causes paroxysmal hypertension with the triad of headache, diaphoresis, and palpitations.",
+    fbAr: "ورم القواتم (Pheochromocytoma) يسبب نوبات مفاجئة من ارتفاع الضغط الشديد مصحوبة بصداع وتعرق غزير وخفقان."
+  },
+  {
+    id: 133, file: 5, level: "medium",
+    q: "A nurse auscultates a high-pitched systolic-diastolic bruit over the epigastrium and lateral abdomen in a patient with abrupt, treatment-resistant hypertension. Which underlying condition does this finding suggest?",
+    options: ["Renal artery stenosis (renovascular hypertension)", "Abdominal aortic aneurysm dissection", "Chronic hepatic portal hypertension", "Acute mesenteric venous thrombosis"],
+    ans: 0,
+    fbEn: "An abdominal/flank bruit in a patient with sudden or refractory hypertension points to renal artery stenosis, which activates RAAS.",
+    fbAr: "سماع لغط وعائي (Bruit) في البطن أو الخاصرة لدى مريض يعاني من ارتفاع ضغط مقاوم للعلاج يشير إلى تضيق الشريان الكلوي."
+  },
+  {
+    id: 134, file: 5, level: "medium",
+    q: "A patient with hypertension and type 2 diabetes mellitus develops microalbuminuria (30–300 mg/g). Which antihypertensive medication class is preferred to slow diabetic nephropathy progression?",
+    options: ["ACE inhibitor or angiotensin II receptor blocker (ARB)", "Non-selective beta-adrenergic blocker", "Central alpha-2 adrenergic agonist", "Direct arterial vasodilator hydralazine"],
+    ans: 0,
+    fbEn: "ACE inhibitors and ARBs reduce intraglomerular pressure and proteinuria, providing essential renoprotection in patients with hypertension and diabetic nephropathy.",
+    fbAr: "تُفضل مثبطات ACE أو حاصرات ARBs لمرضى ارتفاع الضغط المصابين بالسكري والبيلة الألبومينية الدقيقة لحماية الكلى وتقليل البروتين في البول."
+  },
+  {
+    id: 135, file: 5, level: "medium",
+    q: "A patient starting hydrochlorothiazide (a thiazide diuretic) for Stage 1 hypertension asks about potential side effects. Which metabolic and electrolyte changes should the nurse monitor?",
+    options: ["Hypokalemia, hyponatremia, hyperglycemia, and hyperuricemia", "Hyperkalemia, hypernatremia, hypoglycemia, and hypocalcemia", "Metabolic acidosis, hypermagnesemia, and severe bradycardia", "Elevated INR, thrombocytopenia, and angioedema"],
+    ans: 0,
+    fbEn: "Thiazide diuretics promote renal excretion of potassium, sodium, and magnesium while raising serum glucose, uric acid (risking gout), and lipids.",
+    fbAr: "تسبب مدرات البول الثيازيدية نقص البوتاسيوم والصوديوم، وقد ترفع سكر الدم وحمض اليوريك."
+  },
+  {
+    id: 136, file: 5, level: "medium",
+    q: "A patient prescribed amlodipine (a dihydropyridine calcium channel blocker) reports bilateral ankle swelling despite having clear lungs, no jugular venous distention, and normal BNP. What is the cause of this edema?",
+    options: ["Precapillary arteriolar vasodilation increasing capillary hydrostatic pressure", "Acute decompensated right-sided heart failure", "Severe hypoalbuminemia from nephrotic syndrome", "Deep vein thrombosis of the bilateral femoral veins"],
+    ans: 0,
+    fbEn: "Dihydropyridine CCBs (amlodipine, nifedipine) dilate precapillary arterioles more than postcapillary venules, causing benign peripheral ankle edema unrelated to fluid overload.",
+    fbAr: "تسبب حاصرات قنوات الكالسيوم (مثل أملوديبين) وذمة محيطية في الكاحلين نتيجة توسع الشرايين الصغيرة دون أن يكون ذلك فشلاً في القلب."
+  },
+  {
+    id: 137, file: 5, level: "medium",
+    q: "A patient taking clonidine transdermal patches for hypertension decides to abruptly discontinue the medication before a vacation. What life-threatening complication can result from sudden clonidine withdrawal?",
+    options: ["Severe rebound hypertension with tachycardia and agitation", "Profound refractory bradycardia and third-degree heart block", "Acute adrenal insufficiency and hypoglycemic coma", "Massive upper gastrointestinal variceal hemorrhage"],
+    ans: 0,
+    fbEn: "Abrupt discontinuation of centrally acting alpha-2 agonists (clonidine) or beta-blockers triggers sympathetic surge and severe rebound hypertension.",
+    fbAr: "الإيقاف المفاجئ لدواء كلونيدين (Clonidine) يسبب ارتفاعاً ارتدادياً خطيراً في ضغط الدم (Rebound hypertension)."
+  },
+  {
+    id: 138, file: 5, level: "medium",
+    q: "An older adult starting prazosin (an alpha-1 adrenergic blocker) for hypertension and benign prostatic hyperplasia requires specific safety teaching. Which instruction prevents injury from the 'first-dose phenomenon'?",
+    options: ["Take the initial dose at bedtime and rise slowly from lying to standing", "Take the medication on an empty stomach immediately before morning jogging", "Double the first dose if blood pressure does not drop within 1 hour", "Avoid drinking any fluids for 4 hours after taking the tablet"],
+    ans: 0,
+    fbEn: "Alpha-1 blockers (prazosin, doxazosin, terazosin) cause marked first-dose orthostatic hypotension and syncope; administering the first dose at bedtime minimizes fall risk.",
+    fbAr: "تسبب حاصرات ألفا-1 هبوطاً حاداً في الضغط الانتصابي مع الجرعة الأولى، لذا يُنصح بأخذ الجرعة الأولى عند النوم والنهوض ببطء."
+  },
+  {
+    id: 139, file: 5, level: "medium",
+    q: "A nurse checks a patient's blood pressure in both arms during an initial hypertension evaluation and notes 146/88 mmHg in the right arm and 138/84 mmHg in the left arm. Which arm should be used for future blood pressure monitoring?",
+    options: ["The right arm, because the arm with the higher reading should be used", "The left arm, because it is anatomically closer to the aortic arch", "Alternate arms every visit to average out vascular discrepancies", "The non-dominant arm regardless of the systolic pressure difference"],
+    ans: 0,
+    fbEn: "Initially, BP should be measured in both arms; if a difference exists, the arm with the higher reading should be used for all subsequent measurements.",
+    fbAr: "عند قياس الضغط في الذراعين لأول مرة، يُعتمد الذراع ذو القراءة الأعلى لجميع القياسات المستقبلية."
+  },
+  {
+    id: 140, file: 5, level: "medium",
+    q: "According to lifestyle modification guidelines for hypertension, what is the optimal daily dietary sodium target recommended for adults with elevated blood pressure or hypertension?",
+    options: ["Less than 1,500 mg/day (and at least a 1,000 mg/day reduction)", "Less than 3,500 mg/day", "Less than 4,500 mg/day", "Zero milligrams per day"],
+    ans: 0,
+    fbEn: "AHA/ACC guidelines recommend reducing sodium intake to < 1,500 mg/day (ideal target) or achieving at least a 1,000 mg/day reduction from baseline.",
+    fbAr: "توصي الإرشادات بخفض تناول الصوديوم إلى أقل من 1,500 ملغ يومياً كهدف مثالي لمرضى ارتفاع ضغط الدم."
+  },
+  {
+    id: 141, file: 5, level: "medium",
+    q: "A patient with hypertension asks how much aerobic physical activity is recommended each week to help lower blood pressure. What is the evidence-based exercise recommendation?",
+    options: ["90 to 150 minutes per week of moderate-to-vigorous aerobic exercise", "15 minutes once weekly of high-intensity isometric lifting", "300 minutes per day of vigorous anaerobic sprinting", "Complete avoidance of aerobic exercise until BP is below 110/70 mmHg"],
+    ans: 0,
+    fbEn: "Guidelines recommend 90–150 minutes/week of aerobic exercise (e.g., 30 minutes most days of the week) and/or dynamic resistance exercise.",
+    fbAr: "يُوصى بممارسة 90 إلى 150 دقيقة أسبوعياً من التمارين الهوائية (مثل المشي السريع 30 دقيقة معظم أيام الأسبوع)."
+  },
+  {
+    id: 142, file: 5, level: "hard",
+    q: "A patient is admitted to the ICU with a hypertensive emergency (BP 224/136 mmHg) and acute hypertensive encephalopathy. According to hemodynamic safety guidelines, by what target percentage should mean arterial pressure (MAP) be lowered during the first hour?",
+    options: ["No more than 20% to 25% within the first hour", "Immediately to 120/80 mmHg within the first 15 minutes", "By at least 50% during the first 30 minutes", "No reduction is permitted during the first 24 hours"],
+    ans: 0,
+    fbEn: "In hypertensive emergencies (except acute aortic dissection), MAP should be lowered gradually by no more than 20–25% in the first hour (then to ~160/100 mmHg over 2–6 hours) to prevent cerebral, coronary, or renal ischemia from autoregulatory hypoperfusion.",
+    fbAr: "في حالات طوارئ ارتفاع الضغط، يجب خفض متوسط الضغط الشرياني (MAP) تدريجياً بنسبة لا تتجاوز 20% إلى 25% خلال الساعة الأولى لتجنب نقص تروية الدماغ والكلى."
+  },
+  {
+    id: 143, file: 5, level: "hard",
+    q: "A patient receiving continuous intravenous sodium nitroprusside for a hypertensive emergency for 48 hours develops unexplained metabolic acidosis, confusion, and rising venous oxygen saturation. Which toxicity should the nurse immediately suspect?",
+    options: ["Cyanide or thiocyanate toxicity", "Salicylate-induced respiratory alkalosis", "Methemoglobinemia from nitroglycerin", "Acute digoxin-induced hyperkalemia"],
+    ans: 0,
+    fbEn: "Prolonged (> 24–48 h) or high-dose sodium nitroprusside infusion releases cyanide ions metabolized to thiocyanate, causing cyanide toxicity (metabolic acidosis, confusion, rising mixed venous O2).",
+    fbAr: "التسريب المطوّل لدواء نيتروبروسيد الصوديوم (Sodium nitroprusside) قد يسبب التسمم بالسيانيد أو الثيوسيانات، والذي يظهر على شكل حماض استقلابي وارتباك."
+  },
+  {
+    id: 144, file: 5, level: "hard",
+    q: "A patient with hypertensive emergency presents with tearing chest pain radiating to the back and is diagnosed with acute Stanford Type A aortic dissection (BP 210/118 mmHg, HR 108 bpm). Which intravenous medication must be administered BEFORE starting a pure vasodilator?",
+    options: ["An intravenous beta-blocker (e.g., esmolol or labetalol) to reduce shear stress and heart rate", "Intravenous hydralazine bolus to induce reflex tachycardia", "Intravenous dopamine infusion to maintain renal perfusion pressure", "Sublingual nifedipine capsules to rapidly drop diastolic pressure"],
+    ans: 0,
+    fbEn: "In acute aortic dissection, an IV beta-blocker (esmolol/labetalol) must be given first to lower HR (< 60 bpm) and ventricular ejection velocity (shear stress) before vasodilators; pure vasodilators alone cause reflex tachycardia that worsens dissection propagation.",
+    fbAr: "في تسلخ الأبهر الحاد، يجب إعطاء حاصر بيتا الوريدي (مثل إسمولول أو لابيتالول) أولاً لخفض النبض وقوة الدفع قبل الموسعات الوعائية لمنع تفاقم التسلخ."
+  },
+  {
+    id: 145, file: 5, level: "hard",
+    q: "A patient with a blood pressure of 196/118 mmHg in the emergency department has no chest pain, no neurological deficits, normal ECG, normal troponin, and normal renal function. Which management approach is appropriate for this hypertensive urgency?",
+    options: ["Administer oral antihypertensives to lower BP gradually over 24 to 48 hours", "Initiate continuous IV sodium nitroprusside in the intensive care unit", "Administer immediate-release sublingual nifedipine every 10 minutes", "Discharge immediately with no medication changes and follow up in 6 months"],
+    ans: 0,
+    fbEn: "Hypertensive urgency (severe BP > 180/120 without acute target-organ damage) is managed with oral agents (e.g., captopril, labetalol, clonidine) to gradually reduce BP over 24–48 hours; rapid IV drops or sublingual nifedipine risk stroke/MI.",
+    fbAr: "يُعالج إلحاح ارتفاع الضغط (بدون تلف حاد في الأعضاء) بأدوية فموية لخفض الضغط تدريجياً خلال 24 إلى 48 ساعة، ويُتجنب الخفض السريع لتفادي نقص التروية."
+  },
+  {
+    id: 146, file: 5, level: "hard",
+    q: "A 56-year-old Black adult with Stage 2 hypertension and no chronic kidney disease or heart failure is starting antihypertensive therapy. Based on ACC/AHA clinical guidelines, which medication classes are recommended as preferred initial monotherapy or combination therapy?",
+    options: ["Thiazide-type diuretic and/or calcium channel blocker", "ACE inhibitor monotherapy without diuretic", "Non-selective beta-blocker monotherapy", "Central alpha-2 agonist monotherapy"],
+    ans: 0,
+    fbEn: "ACC/AHA guidelines recommend a thiazide-type diuretic or calcium channel blocker (CCB) as preferred initial therapy in Black adults without HF or CKD due to superior BP-lowering efficacy.",
+    fbAr: "توصي الإرشادات بالبدء بمدر بول ثيازيدي أو حاصر قنوات الكالسيوم كخط علاج أول مفضل لدى البالغين ذوي البشرة السمراء المصابين بارتفاع الضغط (في حال عدم وجود فشل قلب أو كلى)."
+  },
+  {
+    id: 147, file: 5, level: "hard",
+    q: "A patient with resistant hypertension remains at 154/94 mmHg despite adherence to maximum tolerated doses of amlodipine, lisinopril, and chlorthalidone. Adding which fourth-line agent is evidence-based for resistant hypertension?",
+    options: ["Spironolactone (mineralocorticoid receptor antagonist)", "Ibuprofen (nonsteroidal anti-inflammatory agent)", "Pseudoephedrine (sympathomimetic decongestant)", "Erythropoietin (erythropoiesis-stimulating agent)"],
+    ans: 0,
+    fbEn: "Resistant hypertension is BP above goal despite 3 medications of different classes (including a diuretic); adding a mineralocorticoid receptor antagonist (spironolactone) is the most effective fourth-line option.",
+    fbAr: "في ارتفاع ضغط الدم المقاوم (رغم تناول 3 أدوية تشمل مدر بول)، يُعد إضافة مضاد مستقبلات القشرانيات المعدنية مثل سبيرونولاكتون (Spironolactone) الخيار الرابع الأكثر فعالية."
+  },
+  {
+    id: 148, file: 5, level: "hard",
+    q: "A nurse evaluates an 82-year-old patient whose automated cuff blood pressure reads 186/92 mmHg, yet there is no evidence of left ventricular hypertrophy or retinopathy, and the radial artery remains palpable even after cuff inflation obliterates the pulse (positive Osler maneuver). What explains this discrepancy?",
+    options: ["Pseudohypertension caused by severely calcified, rigid peripheral arteries", "Acute pheochromocytoma crisis triggered by cuff compression", "White-coat hypertension secondary to mild hearing impairment", "Severe aortic regurgitation causing wide pulse pressure"],
+    ans: 0,
+    fbEn: "Pseudohypertension occurs in older adults when heavily calcified, stiff arteries resist cuff compression, yielding falsely elevated cuff readings without target-organ damage.",
+    fbAr: "ارتفاع الضغط الكاذب (Pseudohypertension) يحدث لدى كبار السن بسبب تكلس وتصلب جدران الشرايين مما يجعلها تقاوم ضغط الكف وتعطي قراءة مرتفعة زائفة."
+  },
+  {
+    id: 149, file: 5, level: "hard",
+    q: "A patient with hypertension and type 1 diabetes mellitus is prescribed propranolol (a non-selective beta-blocker). Which critical adverse interaction must the nurse include in patient teaching?",
+    options: ["Propranolol masks adrenergic warning signs of hypoglycemia such as tachycardia and tremors", "Propranolol triggers severe diabetic ketoacidosis within 2 hours of ingestion", "Propranolol doubles renal insulin clearance and causes extreme hyperglycemia", "Propranolol induces immediate peripheral neuropathy in the lower extremities"],
+    ans: 0,
+    fbEn: "Non-selective beta-blockers block beta-mediated adrenergic signs of hypoglycemia (tachycardia, palpitations, tremor), leaving diaphoresis as the primary remaining warning sign.",
+    fbAr: "حاصرات بيتا غير الانتقائية (مثل بروبرانولول) تخفي علامات هبوط السكر في الدم مثل تسارع النبض والرعشة، ويبقى التعرق هو العلامة التحذيرية الرئيسية."
+  },
+  {
+    id: 150, file: 5, level: "hard",
+    q: "A nurse reviews the 12-lead ECG and echocardiogram of a patient with 15 years of poorly controlled hypertension, noting left ventricular hypertrophy (LVH). Why does hypertension-induced LVH significantly increase mortality risk?",
+    options: ["Increases myocardial oxygen demand while impairing coronary perfusion and diastolic filling", "Causes excessive dilation of the coronary sinus and mitral valve prolapse", "Accelerates sinoatrial node automaticity and prevents atrial contraction", "Thins the interventricular septum and predisposes to ventricular septal rupture"],
+    ans: 0,
+    fbEn: "Sustained high afterload forces the left ventricle to hypertrophy; thickened myocardium requires more oxygen, compresses subendocardial vessels, impairs relaxation (HFpEF), and predisposes to ischemia, arrhythmias, and HF.",
+    fbAr: "تضخم البطين الأيسر (LVH) الناتج عن ارتفاع الضغط يزيد من حاجة عضلة القلب للأكسجين ويعيق الامتلاء الانبساطي ويزيد خطر نقص التروية وفشل القلب."
+  },
+
+  // ================= FILE 6: CAD, ANGINA & MYOCARDIAL INFARCTION (151–180) =================
+  {
+    id: 151, file: 6, level: "easy",
+    q: "Which anatomical condition is the most common underlying cause of coronary artery disease (CAD) in adults?",
+    options: ["Atherosclerosis of the epicardial coronary arteries", "Congenital coronary artery arteriovenous fistula", "Infective bacterial endocarditis of the aortic valve", "Autoimmune vasculitis of the pulmonary veins"],
+    ans: 0,
+    fbEn: "Atherosclerosis—abnormal accumulation of lipid, fibrous tissue, and calcium in the arterial wall—is the most common cause of CAD.",
+    fbAr: "يُعد تصلب الشرايين العصيدي (Atherosclerosis) السبب الأكثر شيوعاً لمرض الشريان التاجي (CAD)."
+  },
+  {
+    id: 152, file: 6, level: "easy",
+    q: "A patient with chronic stable angina asks what triggers their chest pain during brisk walking or emotional stress. What is the primary pathophysiological mechanism of stable angina?",
+    options: ["Myocardial oxygen demand temporarily exceeds fixed coronary blood supply", "Complete thrombotic occlusion of the left main coronary artery", "Pericardial effusion compressing the right ventricular outflow tract", "Acute mitral valve chordae tendineae rupture during exertion"],
+    ans: 0,
+    fbEn: "Stable angina occurs when fixed atherosclerotic narrowing prevents coronary blood flow from increasing sufficiently to meet heightened myocardial oxygen demand during exertion or stress.",
+    fbAr: "تحدث الذبحة الصدرية المستقرة عندما يتجاوز طلب عضلة القلب للأكسجين (أثناء الجهد أو التوتر) قدرة الشريان المتضيق على الإمداد."
+  },
+  {
+    id: 153, file: 6, level: "easy",
+    q: "Which clinical characteristic differentiates chronic stable angina from unstable angina during a nursing pain assessment?",
+    options: ["Predictable pattern triggered by exertion and relieved within minutes by rest or nitroglycerin", "Occurs unpredictably at rest, lasts longer than 20 minutes, and worsens in frequency", "Accompanied by persistent ST-segment elevation and rising cardiac troponin", "Radiates exclusively to the right lower quadrant and worsens after eating"],
+    ans: 0,
+    fbEn: "Stable angina is predictable and consistent in frequency, duration, and intensity, precipitated by exertion/stress and relieved by rest or sublingual nitroglycerin.",
+    fbAr: "تتميز الذبحة المستقرة بنمط متوقع يحدث مع الجهد ويزول خلال دقائق بالراحة أو النيتروجليسرين تحت اللسان."
+  },
+  {
+    id: 154, file: 6, level: "easy",
+    q: "A patient experiencing acute angina places a sublingual nitroglycerin tablet under their tongue. According to standard patient education guidelines, how should the patient take additional doses if pain persists?",
+    options: ["Take 1 tablet every 5 minutes up to 3 doses, and call 911 if pain is unrelieved after the first dose", "Swallow 3 tablets simultaneously with a full glass of water at pain onset", "Take 1 tablet every 30 minutes up to 6 tablets before seeking emergency help", "Chew the tablet thoroughly and lie completely flat for 2 hours"],
+    ans: 0,
+    fbEn: "Current guidelines advise taking 1 sublingual NTG tablet, calling EMS/911 if pain is not relieved or worsens after 5 minutes (1st dose), and repeating up to a total of 3 doses 5 minutes apart while awaiting EMS.",
+    fbAr: "يُؤخذ قرص واحد تحت اللسان، وإذا لم يزل الألم بعد 5 دقائق يُتصل بالإسعاف فوراً، ويمكن تكرار الجرعة كل 5 دقائق بحد أقصى 3 أقراص."
+  },
+  {
+    id: 155, file: 6, level: "easy",
+    q: "Which cardiac biomarker is the most sensitive and specific indicator of myocardial cell necrosis in acute myocardial infarction?",
+    options: ["Cardiac troponin (troponin I or troponin T)", "Serum lactate dehydrogenase (LDH)", "Serum aspartate aminotransferase (AST)", "B-type natriuretic peptide (BNP)"],
+    ans: 0,
+    fbEn: "Cardiac-specific troponin (I and T) is the gold-standard biomarker for diagnosing myocardial infarction due to its high sensitivity and myocardial specificity.",
+    fbAr: "يُعد التروبونين القلبي (Cardiac troponin) المؤشر الحيوي الأكثر حساسية ونوعية لتشخيص احتشاء عضلة القلب."
+  },
+  {
+    id: 156, file: 6, level: "easy",
+    q: "Which 12-lead electrocardiogram finding classically distinguishes an ST-elevation myocardial infarction (STEMI) from non-ST-elevation acute coronary syndrome?",
+    options: ["ST-segment elevation in two or more contiguous leads", "Isolated sinus bradycardia with normal PR interval", "Shortened QT interval with peaked U waves", "Left axis deviation with normal QRS duration"],
+    ans: 0,
+    fbEn: "STEMI is characterized by significant ST-segment elevation in at least two anatomically contiguous leads, reflecting acute transmural myocardial injury.",
+    fbAr: "يتميز احتشاء عضلة القلب المصحوب بارتفاع قطعة ST (STEMI) بارتفاع قطعة ST في اتجاهين متجاورين أو أكثر على تخطيط القلب."
+  },
+  {
+    id: 157, file: 6, level: "easy",
+    q: "According to the acute coronary syndrome emergency protocol, what dose of non-enteric-coated aspirin should a patient chew immediately upon suspected myocardial infarction (unless contraindicated)?",
+    options: ["162 to 325 mg chewed", "81 mg swallowed whole with milk", "650 mg enteric-coated swallowed", "1,000 mg administered rectally"],
+    ans: 0,
+    fbEn: "Chewing 162–325 mg of non-enteric-coated aspirin promotes rapid buccal absorption and immediate inhibition of platelet aggregation.",
+    fbAr: "يُعطى الأسبرين بجرعة 162 إلى 325 ملغ مضغاً لسرعة الامتصاص وتثبيط تجمع الصفائح الدموية فوراً."
+  },
+  {
+    id: 158, file: 6, level: "easy",
+    q: "What is the benchmark 'door-to-balloon' time goal from hospital arrival to primary percutaneous coronary intervention (PCI) for a patient presenting with STEMI?",
+    options: ["Within 90 minutes", "Within 30 minutes", "Within 4 hours", "Within 12 hours"],
+    ans: 0,
+    fbEn: "For patients presenting to a PCI-capable hospital with STEMI, the target door-to-balloon time for primary PCI is ≤ 90 minutes.",
+    fbAr: "الهدف الزمني القياسي لفتح الشريان بالقسطرة الأولية (Door-to-balloon) في حالات STEMI هو خلال 90 دقيقة من وصول المريض للمستشفى."
+  },
+  {
+    id: 159, file: 6, level: "easy",
+    q: "Why should a nurse instruct a patient to store sublingual nitroglycerin tablets in their original tightly capped dark glass container?",
+    options: ["Nitroglycerin is volatile and inactivated by heat, light, moisture, and plastic", "Glass containers prevent static electricity from igniting the tablets", "Plastic pillboxes cause nitroglycerin to convert into toxic cyanide", "Exposure to air makes the tablets expand and cause choking"],
+    ans: 0,
+    fbEn: "Sublingual nitroglycerin is light-, heat-, and moisture-sensitive and loses potency in plastic containers; it must stay in its original dark glass bottle and be replaced every 6 months.",
+    fbAr: "يجب حفظ أقراص النيتروجليسرين في عبوتها الزجاجية الداكنة الأصلية محكمة الإغلاق لأنها تتلف بالضوء والحرارة والرطوبة والبلاستيك."
+  },
+  {
+    id: 160, file: 6, level: "medium",
+    q: "A 62-year-old woman with diabetes mellitus presents to the emergency department with sudden-onset shortness of breath, profound fatigue, nausea, and epigastric discomfort without classic crushing chest pain. How should the nurse interpret this presentation?",
+    options: ["Atypical symptoms of acute coronary syndrome common in women, older adults, and patients with diabetes", "Benign gastroesophageal reflux unrelated to cardiovascular disease", "Mild viral gastroenteritis requiring outpatient antiemetics only", "Musculoskeletal chest wall strain from improper posture"],
+    ans: 0,
+    fbEn: "Women, older adults, and patients with diabetes frequently present with atypical ACS symptoms (dyspnea, fatigue, nausea, indigestion, back/jaw pain) rather than classic substernal chest pain.",
+    fbAr: "غالباً ما تظهر أعراض المتلازمة التاجية الحادة لدى النساء وكبار السن ومرضى السكري بشكل غير نمطي مثل ضيق التنفس والغثيان والإرهاق الشديد دون ألم صدري تقليدي."
+  },
+  {
+    id: 161, file: 6, level: "medium",
+    q: "A patient experiences recurrent episodes of chest pain at rest between 2:00 AM and 4:00 AM accompanied by transient ST-segment elevation that resolves completely with calcium channel blockers. Which type of angina is described?",
+    options: ["Prinzmetal (variant) angina caused by coronary artery vasospasm", "Chronic stable exertional angina caused by fixed plaque", "Microvascular angina caused by aortic valve stenosis", "Post-infarction Dressler pericarditis pain"],
+    ans: 0,
+    fbEn: "Prinzmetal (variant) angina is caused by focal coronary artery vasospasm, often occurring at rest in early morning hours with transient ST elevation, treated with CCBs and nitrates.",
+    fbAr: "الذبحة الصدرية المخالفة للمعتاد (Prinzmetal angina) تنتج عن تشنج الشريان التاجي، وتحدث غالباً أثناء الراحة فجراً وتُعالج بحاصرات قنوات الكالسيوم والنترات."
+  },
+  {
+    id: 162, file: 6, level: "medium",
+    q: "A patient with acute myocardial infarction has an SpO2 of 96% on room air and no respiratory distress. Based on current 16th edition AHA/ACC guidelines, should the nurse administer routine supplemental oxygen?",
+    options: ["No, supplemental oxygen is indicated only when SpO2 is below 90% or respiratory distress is present", "Yes, administer 15 L/min via non-rebreather mask to all MI patients regardless of SpO2", "Yes, high-flow oxygen shrinks myocardial infarct size even in normoxic patients", "No, oxygen is strictly contraindicated in all patients with ST-segment elevation"],
+    ans: 0,
+    fbEn: "Routine supplemental oxygen is NOT recommended in normoxic ACS patients (SpO2 ≥ 90%) because hyperoxia can cause coronary vasoconstriction and increase myocardial injury.",
+    fbAr: "لا يُعطى الأكسجين بشكل روتيني لمرضى احتشاء عضلة القلب إذا كانت نسبة تشبع الأكسجين لديهم 90% فأكثر، لأن فرط الأكسجين قد يسبب تضيق الشرايين التاجية."
+  },
+  {
+    id: 163, file: 6, level: "medium",
+    q: "Following an acute myocardial infarction, what is the primary therapeutic benefit of administering intravenous or oral morphine sulfate when chest pain is unresponsive to nitroglycerin?",
+    options: ["Reduces preload and afterload while decreasing pain-induced sympathetic catecholamine surge", "Dissolves intracoronary fibrin clots directly within 15 minutes", "Increases heart rate and myocardial contractility to prevent cardiogenic shock", "Blocks platelet GP IIb/IIIa receptors to prevent stent thrombosis"],
+    ans: 0,
+    fbEn: "Morphine relieves pain and anxiety (reducing sympathetic stimulation and myocardial O2 consumption) and induces venodilation, lowering preload and afterload.",
+    fbAr: "يخفف المورفين الألم والقلق (مما يقلل التحفيز السمبثاوي واستهلاك القلب للأكسجين) ويوسع الأوردة ليقلل الحمل القبلي والبعدي."
+  },
+  {
+    id: 164, file: 6, level: "medium",
+    q: "A patient is prescribed a transdermal nitroglycerin patch for chronic angina prophylaxis. Why must the nurse instruct the patient to remove the patch for 10 to 12 hours each night?",
+    options: ["To provide a nitrate-free interval that prevents drug tolerance", "To allow the skin to absorb topical corticosteroid cream", "To prevent nocturnal hypertension while sleeping supine", "To double the bioavailability of morning oral beta-blockers"],
+    ans: 0,
+    fbEn: "Continuous 24-hour nitrate exposure leads to rapid pharmacologic tolerance; a daily 10- to 12-hour nitrate-free interval (usually overnight) preserves therapeutic efficacy.",
+    fbAr: "يجب إزالة لصقة النيتروجليسرين لمدة 10 إلى 12 ساعة ليلاً لتوفير فترة خالية من النترات تمنع حدوث التحمل الدوائي (Nitrate tolerance)."
+  },
+  {
+    id: 165, file: 6, level: "medium",
+    q: "A patient with stable angina is prescribed metoprolol (a cardioselective beta-1 blocker). Which physiological mechanisms explain how beta-blockers reduce myocardial ischemia?",
+    options: ["Decrease heart rate, myocardial contractility, and blood pressure, lowering oxygen demand", "Dilate epicardial coronary arteries directly and dissolve lipid plaques", "Increase left ventricular end-diastolic volume and systemic vascular resistance", "Stimulate beta-2 receptors to accelerate sinoatrial node conduction"],
+    ans: 0,
+    fbEn: "Beta-blockers reduce myocardial oxygen consumption by decreasing heart rate, contractility, and blood pressure, while prolonging diastole (when coronary perfusion occurs).",
+    fbAr: "تقلل حاصرات بيتا من حاجة عضلة القلب للأكسجين عن طريق خفض معدل ضربات القلب وقوة الانقباض وضغط الدم."
+  },
+  {
+    id: 166, file: 6, level: "medium",
+    q: "A patient undergoes percutaneous coronary intervention (PCI) with placement of a drug-eluting stent via the right femoral artery. Which post-procedure nursing assessment is highest priority during the first 6 hours?",
+    options: ["Inspecting the groin puncture site for hematoma/bleeding and checking distal pedal pulses", "Encouraging the patient to sit upright at 90 degrees and walk in the hallway", "Administering intramuscular analgesics every 2 hours for back discomfort", "Discontinuing dual antiplatelet therapy once the arterial sheath is removed"],
+    ans: 0,
+    fbEn: "After femoral PCI, the nurse must keep the leg straight, closely monitor the groin site for bleeding/hematoma, and assess distal neurovascular status (pulses, warmth, color).",
+    fbAr: "بعد القسطرة القلبية عبر الشريان الفخذي، الأولوية هي فحص مكان الدخول للكشف عن النزيف أو الورم الدموي وتقييم النبض والتروية في الطرف السفلي."
+  },
+  {
+    id: 167, file: 6, level: "medium",
+    q: "A patient receives dual antiplatelet therapy (aspirin plus clopidogrel or ticagrelor) following coronary stent placement. What critical discharge teaching must the nurse emphasize?",
+    options: ["Never stop antiplatelet medications abruptly without consulting the cardiologist due to stent thrombosis risk", "Stop taking clopidogrel after 14 days once the groin puncture site has healed", "Take ibuprofen daily alongside aspirin to enhance antiplatelet synergy", "Skip doses whenever minor gingival bleeding occurs during toothbrushing"],
+    ans: 0,
+    fbEn: "Premature discontinuation of dual antiplatelet therapy after coronary stenting is the leading cause of acute stent thrombosis, which carries a high risk of fatal MI.",
+    fbAr: "يُحذر المريض من إيقاف العلاج المزدوج المضاد للصفائح الدموية فجأة دون استشارة طبيب القلب لأن ذلك قد يسبب تخثراً حاداً داخل الدعامة (Stent thrombosis)."
+  },
+  {
+    id: 168, file: 6, level: "medium",
+    q: "During recovery from an uncomplicated myocardial infarction, a patient begins Phase I inpatient cardiac rehabilitation. What is the primary nursing goal during this initial hospital phase?",
+    options: ["Prevent deconditioning through progressive low-level mobilization and initiate risk-factor education", "Perform maximal treadmill stress testing to achieve target heart rate", "Begin heavy isotonic weight training to rebuild upper body muscle mass", "Restrict all physical movement until 6 weeks after hospital discharge"],
+    ans: 0,
+    fbEn: "Phase I cardiac rehabilitation begins in the hospital, focusing on gradual early mobilization (self-care, short hallway walks) to prevent deconditioning and providing patient/family education.",
+    fbAr: "تبدأ المرحلة الأولى من إعادة التأهيل القلبي داخل المستشفى وتهدف إلى منع تدهور اللياقة البدنية عبر الحركة التدريجية البسيطة وتثقيف المريض."
+  },
+  {
+    id: 169, file: 6, level: "medium",
+    q: "A patient recovering from an anterior wall myocardial infarction asks when they can safely resume sexual activity. Which clinical benchmark indicates readiness to resume sexual activity?",
+    options: ["Ability to climb two flights of stairs briskly without chest pain or dyspnea", "Completion of 6 full months of complete physical abstinence", "Normalization of serum LDL cholesterol below 50 mg/dL", "Discontinuation of all prescribed beta-blocker and statin medications"],
+    ans: 0,
+    fbEn: "Sexual activity requires energy expenditure roughly equivalent to climbing two flights of stairs briskly; if the patient can do this without symptoms, they are generally ready to resume sexual activity.",
+    fbAr: "يمكن للمريض استئناف النشاط الجنسي بأمان عندما يصبح قادراً على صعود طابقين من الدرج بسرعة دون الشعور بألم في الصدر أو ضيق في التنفس."
+  },
+  {
+    id: 170, file: 6, level: "medium",
+    q: "Which common arrhythmia is the leading cause of prehospital sudden cardiac death during the first hours of an acute myocardial infarction?",
+    options: ["Ventricular fibrillation", "First-degree atrioventricular block", "Sinus arrhythmia", "Premature atrial contractions"],
+    ans: 0,
+    fbEn: "Ischemic myocardial irritability frequently triggers ventricular fibrillation (VF), the primary cause of sudden cardiac death in the early hours of acute MI.",
+    fbAr: "يُعد الرجفان البطيني (Ventricular fibrillation) المسبب الرئيسي للموت القلبي المفاجئ خلال الساعات الأولى من احتشاء عضلة القلب الحاد."
+  },
+  {
+    id: 171, file: 6, level: "medium",
+    q: "A patient with coronary artery disease is prescribed ezetimibe in addition to high-intensity rosuvastatin because LDL-C remains above target. How does ezetimibe lower serum cholesterol?",
+    options: ["Inhibits intestinal absorption of dietary and biliary cholesterol at the brush border", "Blocks hepatic HMG-CoA reductase enzyme synthesis directly", "Binds bile acids in the colon to form insoluble fecal complexes", "Activates lipoprotein lipase to accelerate triglyceride breakdown"],
+    ans: 0,
+    fbEn: "Ezetimibe selectively inhibits cholesterol absorption across the intestinal brush border, complementing statins which inhibit hepatic cholesterol synthesis.",
+    fbAr: "يعمل دواء إيزيتيميب (Ezetimibe) على تثبيط امتصاص الكوليسترول في الأمعاء الدقيقة، مما يعزز فعالية أدوية الستاتين."
+  },
+  {
+    id: 172, file: 6, level: "hard",
+    q: "A patient presents to the emergency department with an acute inferior wall myocardial infarction (ST elevation in leads II, III, and aVF) and develops hypotension (BP 84/52 mmHg) with clear lung fields and marked jugular venous distention. Which medication must the nurse question before administering?",
+    options: ["Sublingual or intravenous nitroglycerin", "Chewable non-enteric-coated aspirin 325 mg", "Intravenous isotonic normal saline fluid bolus", "Oral loading dose of ticagrelor 180 mg"],
+    ans: 0,
+    fbEn: "Inferior MI with hypotension, JVD, and clear lungs indicates right ventricular infarction. RV infarction is preload-dependent; nitrates (vasodilators) drastically reduce preload and cause profound shock, so nitrates are contraindicated.",
+    fbAr: "الاحتشاء السفلي المصحوب بهبوط الضغط وانتفاخ أوردة الرقبة وصفاء الرئتين يشير إلى احتشاء البطين الأيمن، ويُمنع إعطاء النيتروجليسرين فيه لأنه يخفض الحمل القبلي ويسبب صدمة حادة."
+  },
+  {
+    id: 173, file: 6, level: "hard",
+    q: "A patient with chest pain asks for sublingual nitroglycerin, and during medication reconciliation reports taking sildenafil (a phosphodiesterase-5 inhibitor) 8 hours ago. What is the priority nursing action?",
+    options: ["Withhold nitroglycerin and notify the provider immediately due to life-threatening hypotension", "Administer half of a sublingual nitroglycerin tablet while monitoring pulse oximetry", "Give intravenous nitroglycerin instead of sublingual to bypass first-pass metabolism", "Administer nitroglycerin with a 500 mL normal saline bolus to prevent dizziness"],
+    ans: 0,
+    fbEn: "Concurrent use of nitrates and PDE-5 inhibitors (sildenafil, tadalafil, vardenafil) causes synergistic nitric oxide-mediated vasodilation and refractory, potentially fatal hypotension.",
+    fbAr: "يُمنع إعطاء النيتروجليسرين منعاً باتاً للمريض الذي تناول مثبطات PDE-5 (مثل سيلدينافيل) خلال آخر 24-48 ساعة بسبب خطر حدوث هبوط حاد ومميت في ضغط الدم."
+  },
+  {
+    id: 174, file: 6, level: "hard",
+    q: "A patient arrives at a rural hospital without percutaneous coronary intervention capability 45 minutes after onset of STEMI symptoms, and transfer time to a PCI center exceeds 150 minutes. Which reperfusion therapy is indicated within 30 minutes of arrival, and which history finding would be an absolute contraindication?",
+    options: ["Fibrinolytic therapy (e.g., tenecteplase); history of prior intracranial hemorrhage", "Primary coronary stenting; well-controlled type 2 diabetes mellitus", "Intravenous unfractionated heparin monotherapy; age 68 years", "Emergency coronary artery bypass grafting; history of appendectomy"],
+    ans: 0,
+    fbEn: "When primary PCI cannot be performed within 120 minutes of first medical contact, fibrinolytic therapy is indicated (goal door-to-needle ≤ 30 min) unless absolute contraindications exist (such as any prior intracranial hemorrhage, active internal bleeding, or recent ischemic stroke).",
+    fbAr: "عند تعذر إجراء القسطرة خلال 120 دقيقة، يُعطى العلاج الحالّ للخثرات (Fibrinolytics) خلال 30 دقيقة، ويُعد وجود تاريخ سابق لنزيف داخل الجمجمة مانعاً مطلقاً لإعطائه."
+  },
+  {
+    id: 175, file: 6, level: "hard",
+    q: "On day 4 following a massive anterior wall myocardial infarction, a patient suddenly develops severe pulmonary edema and a new loud holosystolic murmur at the cardiac apex radiating to the axilla. Which mechanical complication should the nurse suspect?",
+    options: ["Papillary muscle rupture causing acute severe mitral regurgitation", "Benign post-infarction Dressler pericarditis friction rub", "Aortic valve stenosis secondary to calcific degeneration", "Right ventricular hypertrophy from chronic pulmonary hypertension"],
+    ans: 0,
+    fbEn: "Sudden hemodynamic collapse, flash pulmonary edema, and a new holosystolic apical murmur days after an MI signal papillary muscle rupture (acute mitral regurgitation) or ventricular septal rupture—a surgical emergency.",
+    fbAr: "الوذمة الرئوية المفاجئة مع ظهور نفخة قلبية شاملة للانقباض عند قمة القلب بعد أيام من الاحتشاء تشير إلى تمزق العضلة الحليمية وارتجاع الصمام التاجي الحاد."
+  },
+  {
+    id: 176, file: 6, level: "hard",
+    q: "Three weeks after recovering from an acute myocardial infarction, a patient returns with pleuritic chest pain that improves when leaning forward, low-grade fever, leukocytosis, and a pericardial friction rub. Which syndrome has developed and what is the primary treatment?",
+    options: ["Dressler syndrome (post-MI autoimmune pericarditis); high-dose aspirin or NSAIDs/colchicine", "Recurrent acute STEMI; immediate intravenous fibrinolytic therapy", "Acute pulmonary embolism; continuous intravenous alteplase", "Left ventricular free wall rupture; emergency pericardiocentesis only"],
+    ans: 0,
+    fbEn: "Dressler syndrome is a delayed autoimmune pericarditis occurring weeks after MI, presenting with pleuritic pain relieved by sitting/leaning forward, fever, and friction rub, treated with anti-inflammatory agents (aspirin/NSAIDs/colchicine).",
+    fbAr: "متلازمة دريسلر (Dressler syndrome) هي التهاب مناعي في التامور يحدث بعد أسابيع من الاحتشاء ويتميز بألم يخف بالانحناء للأمام، ويُعالج بمضادات الالتهاب مثل الأسبرين والكولشيسين."
+  },
+  {
+    id: 177, file: 6, level: "hard",
+    q: "A nurse reviews the 12-lead ECG of a patient with acute chest pain and observes ST-segment elevation in leads V1, V2, V3, and V4. Which coronary artery is most likely occluded and which major complication is this patient at highest risk for developing?",
+    options: ["Left anterior descending (LAD) artery; left ventricular heart failure and cardiogenic shock", "Right coronary artery (RCA); isolated inferior wall benign ectopy", "Left circumflex artery; isolated right atrial enlargement", "Posterior descending artery; chronic peripheral venous insufficiency"],
+    ans: 0,
+    fbEn: "ST elevation in V1–V4 indicates an anterior wall MI caused by occlusion of the left anterior descending (LAD) artery ('widow-maker'), which supplies a large portion of the left ventricle and carries high risk for HF and cardiogenic shock.",
+    fbAr: "ارتفاع قطعة ST في الاتجاهات V1–V4 يدل على احتشاء الجدار الأمامي الناتج عن انسداد الشريان التاجي الأمامي النازل (LAD)، مما يعرض المريض لخطر فشل القلب والصدمة القلبية."
+  },
+  {
+    id: 178, file: 6, level: "hard",
+    q: "A patient with NSTEMI undergoes cardiac catheterization via the right radial artery with a radial compression band (TR Band) in place. Two hours post-procedure, the patient reports numbness and tingling in the right thumb and index finger, and the hand appears pale. What is the nurse's priority action?",
+    options: ["Slightly release air from the radial compression band to restore arterial flow while maintaining hemostasis", "Inject an additional 5 mL of air into the compression band to stop deep venous pooling", "Elevate the right arm high above the head and apply an ice pack over the wrist", "Remove the entire compression band abruptly and leave the puncture site uncovered"],
+    ans: 0,
+    fbEn: "Numbness, tingling, and pallor distal to a radial compression band indicate excessive arterial compression compromising hand perfusion; slowly titrating out small amounts of air restores patent hemostasis.",
+    fbAr: "الخدر والشحوب في اليد بعد القسطرة الكعبرية يدلان على ضغط مفرط من السوار، ويجب تفريغ كمية قليلة من الهواء تدريجياً لاستعادة التروية الشريانية مع الحفاظ على وقف النزيف."
+  },
+  {
+    id: 179, file: 6, level: "hard",
+    q: "A nurse monitors a patient 1 hour after intravenous tenecteplase (TNK) administration for acute STEMI. Which clinical sign represents a successful non-invasive indicator of coronary artery reperfusion?",
+    options: ["Rapid resolution of chest pain, ≥ 50% reduction in ST-segment elevation, and accelerated idioventricular rhythm", "New-onset hemiparesis, unequal pupils, and severe projectile vomiting", "Persistent ST-segment elevation with worsening crushing substernal pain", "Sudden drop in hemoglobin by 4 g/dL with bright red hematemesis"],
+    ans: 0,
+    fbEn: "Clinical markers of successful reperfusion after fibrinolysis include rapid chest pain relief, ≥ 50% resolution of ST elevation within 60–90 minutes, and transient reperfusion arrhythmias (such as accelerated idioventricular rhythm).",
+    fbAr: "تشمل علامات نجاح إعادة التروية بعد العلاج الحالّ للخثرات: زوال ألم الصدر سريعاً، انخفاض ارتفاع قطعة ST بنسبة 50% على الأقل، وظهور نظم بطيني متسارع عابر."
+  },
+  {
+    id: 180, file: 6, level: "hard",
+    q: "A patient with coronary artery disease and persistent hypercholesterolemia (LDL-C 145 mg/dL) despite maximally tolerated atorvastatin and ezetimibe is prescribed evolocumab (a PCSK9 inhibitor). How does this monoclonal antibody reduce LDL-C?",
+    options: ["Increases the number of available LDL receptors on hepatocytes to clear LDL from blood", "Inhibits pancreatic lipase to prevent dietary triglyceride hydrolysis", "Suppresses hepatic synthesis of apolipoprotein B-100 directly inside the nucleus", "Accelerates renal glomerular filtration of oxidized LDL particles"],
+    ans: 0,
+    fbEn: "PCSK9 inhibitors (evolocumab, alirocumab) prevent PCSK9-mediated degradation of hepatic LDL receptors, increasing receptor recycling and markedly lowering circulating LDL-C.",
+    fbAr: "تمنع مثبطات PCSK9 (مثل إيفولوكوماب) تكسير مستقبلات LDL على خلايا الكبد، مما يزيد من قدرتها على سحب الكوليسترول الضار من الدم وخفض مستواه."
+  }
+];
+
+let examQuestions = [];
+let currentIndex = 0;
+let userAnswers = new Array(36).fill(null);
+let flaggedQuestions = new Array(36).fill(false);
+let timerInterval;
+let secondsLeft = 45 * 60;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildRandomExam() {
+  // Selects 6 questions per file (2 easy, 2 medium, 2 hard) across all 6 files = 36 questions
+  let selected = [];
+  const files = [1, 2, 3, 4, 5, 6];
+  files.forEach(f => {
+    ["easy", "medium", "hard"].forEach(lvl => {
+      const pool = shuffle(questionBank.filter(q => q.file === f && q.level === lvl));
+      selected.push(...pool.slice(0, 2));
+    });
+  });
+  return shuffle(selected);
+}
+
+function startExam() {
+  const name = document.getElementById("student-name").value.trim();
+  const id = document.getElementById("student-id").value.trim();
+  const err = document.getElementById("login-error");
+
+  if (!name || !id) {
+    err.style.display = "block";
+    return;
+  }
+  err.style.display = "none";
+
+  examQuestions = buildRandomExam();
+  userAnswers = new Array(examQuestions.length).fill(null);
+  flaggedQuestions = new Array(examQuestions.length).fill(false);
+
+  document.getElementById("disp-name").textContent = "Student: " + name;
+  document.getElementById("disp-id").textContent = "ID: " + id;
+  document.getElementById("header-exam-info").style.display = "flex";
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("exam-screen").style.display = "flex";
+
+  renderGrid();
+  renderQuestion(0);
+  startTimer();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const mins = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+    const secs = String(secondsLeft % 60).padStart(2, "0");
+    document.getElementById("timer-display").textContent = `${mins}:${secs}`;
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      submitExam();
+    }
+  }, 1000);
+}
+
+function renderGrid() {
+  const grid = document.getElementById("q-grid");
+  grid.innerHTML = "";
+  examQuestions.forEach((_, idx) => {
+    const tile = document.createElement("div");
+    tile.className = "q-tile";
+    if (userAnswers[idx] !== null) tile.classList.add("answered");
+    if (flaggedQuestions[idx]) tile.classList.add("flagged");
+    if (idx === currentIndex) tile.classList.add("current");
+    tile.textContent = idx + 1;
+    tile.onclick = () => renderQuestion(idx);
+    grid.appendChild(tile);
+  });
+}
+
+function renderQuestion(idx) {
+  currentIndex = idx;
+  const qObj = examQuestions[idx];
+  document.getElementById("q-indicator").textContent = `Question ${idx + 1} of ${examQuestions.length}`;
+  document.getElementById("q-text").textContent = qObj.q;
+
+  const flagBtn = document.getElementById("flag-btn");
+  if (flaggedQuestions[idx]) {
+    flagBtn.classList.add("flagged");
+    flagBtn.textContent = "⚑ Unflag Question";
+  } else {
+    flagBtn.classList.remove("flagged");
+    flagBtn.textContent = "⚑ Flag Question";
+  }
+
+  const optsContainer = document.getElementById("options-container");
+  optsContainer.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+
+  qObj.options.forEach((optText, oIdx) => {
+    const label = document.createElement("label");
+    label.className = "option-item" + (userAnswers[idx] === oIdx ? " selected" : "");
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "q_opt";
+    radio.checked = userAnswers[idx] === oIdx;
+    radio.onchange = () => {
+      userAnswers[idx] = oIdx;
+      renderQuestion(idx);
+      renderGrid();
+    };
+    const span = document.createElement("span");
+    span.textContent = `${letters[oIdx]}. ${optText}`;
+    label.appendChild(radio);
+    label.appendChild(span);
+    optsContainer.appendChild(label);
+  });
+
+  document.getElementById("prev-btn").disabled = idx === 0;
+  document.getElementById("next-btn").disabled = idx === examQuestions.length - 1;
+  renderGrid();
+}
+
+function navigate(step) {
+  const next = currentIndex + step;
+  if (next >= 0 && next < examQuestions.length) {
+    renderQuestion(next);
+  }
+}
+
+function toggleFlag() {
+  flaggedQuestions[currentIndex] = !flaggedQuestions[currentIndex];
+  renderQuestion(currentIndex);
+}
+
+function confirmSubmit() {
+  if (confirm("Are you sure you want to submit your exam?")) {
+    submitExam();
+  }
+}
+
+function submitExam() {
+  clearInterval(timerInterval);
+  document.getElementById("exam-screen").style.display = "none";
+  document.getElementById("result-screen").style.display = "flex";
+
+  const name = document.getElementById("student-name").value.trim();
+  const id = document.getElementById("student-id").value.trim();
+  document.getElementById("res-student-meta").textContent = `Student: ${name} | University ID: ${id}`;
+
+  let correctCount = 0;
+  const container = document.getElementById("results-container");
+  container.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+
+  examQuestions.forEach((qObj, idx) => {
+    const uAns = userAnswers[idx];
+    const isCorrect = uAns === qObj.ans;
+    if (isCorrect) correctCount++;
+
+    const card = document.createElement("div");
+    card.className = "res-card" + (isCorrect ? "" : " wrong");
+
+    const studentChoiceText = uAns !== null ? `${letters[uAns]}. ${qObj.options[uAns]}` : "No Answer Selected";
+    const correctChoiceText = `${letters[qObj.ans]}. ${qObj.options[qObj.ans]}`;
+
+    let html = `
+      <div class="res-q">Q${idx + 1}. ${qObj.q}</div>
+      <div class="res-ans" style="color:${isCorrect ? '#15803d' : '#b91c1c'};font-weight:600;">
+        Your Answer: ${studentChoiceText} (${isCorrect ? 'Correct' : 'Incorrect'})
+      </div>
+    `;
+
+    if (!isCorrect) {
+      html += `
+        <div class="res-ans" style="color:#15803d;font-weight:600;">Correct Answer: ${correctChoiceText}</div>
+        <div class="feedback-box">
+          <strong>Feedback:</strong> ${qObj.fbEn}
+          <br>
+          <button class="btn-translate" onclick="toggleArabic('ar-${idx}')">ترجمة التغذية الراجعة للعربية</button>
+          <div class="ar-text" id="ar-${idx}">${qObj.fbAr}</div>
+        </div>
+      `;
+    }
+    card.innerHTML = html;
+    container.appendChild(card);
+  });
+
+  const finalScoreOutOf25 = ((correctCount / examQuestions.length) * 25).toFixed(2);
+  document.getElementById("final-score-box").textContent = `Final Score: ${finalScoreOutOf25} / 25 (${correctCount}/${examQuestions.length})`;
+}
+
+function toggleArabic(elId) {
+  const el = document.getElementById(elId);
+  el.style.display = el.style.display === "block" ? "none" : "block";
+}
+</script>
+</body>
+</html>
